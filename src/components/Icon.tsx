@@ -31,8 +31,8 @@ const PATHS = {
   chevron: <path d="M6 9l6 6 6-6" />,
   run: (
     <>
-      <circle cx="15" cy="4.5" r="2" />
-      <path d="M13 8.5l-3 5 4 3-1 5M10 13.5l-2 4-4 1M13 8.5l4 2 3-1M13 8.5L9 9.5l-2 3" />
+      <circle cx="15.5" cy="4.5" r="2.1" fill="currentColor" />
+      <path d="M12.5 8.5L10 14l3.5 2.5-.5 5M10 14l-3 3.5-3.5.5M12.5 8.5l4 1.5 2.5-1.5M12.5 8.5L8.5 9l-1.5 3" />
     </>
   ),
   grip: (

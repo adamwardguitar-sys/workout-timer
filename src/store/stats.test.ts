@@ -40,6 +40,18 @@ describe('activityGrid', () => {
   });
 });
 
+describe('activityGrid runs', () => {
+  it('counts how many of a day\'s sessions were runs logged by hand', () => {
+    const run = (id: string, t: number): Session => ({ ...sess(id, t, 0), manual: true, workoutId: 'run', workoutName: 'Run' });
+    const grid = activityGrid([sess('w', at(11, 20), 600), run('r1', at(11, 20, 18)), run('r2', at(11, 19)), sess('w2', at(11, 18))], NOW, 4);
+    const cell = (d: string) => grid.find((c) => c.date === d)!;
+    expect(cell('2026-11-20')).toMatchObject({ count: 2, runs: 1 });
+    expect(cell('2026-11-19')).toMatchObject({ count: 1, runs: 1 });
+    expect(cell('2026-11-18')).toMatchObject({ count: 1, runs: 0 });
+    expect(cell('2026-11-17')).toMatchObject({ count: 0, runs: 0 });
+  });
+});
+
 describe('workoutStats', () => {
   it('gives count and last time per workout', () => {
     const list = [sess('a', at(11, 10), 600, 'w1'), sess('b', at(11, 18), 600, 'w1'), sess('c', at(11, 12), 600, 'w2')];

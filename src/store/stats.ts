@@ -24,17 +24,19 @@ export function thisWeek(sessions: Session[], now: number): { sessions: number; 
 export interface DayCell {
   date: string;
   count: number;
+  /** How many of the day's sessions were runs logged by hand. */
+  runs: number;
   seconds: number;
   future: boolean;
 }
 
 /** `weeks` Monday-to-Sunday weeks ending with the current one, oldest day first. */
 export function activityGrid(sessions: Session[], now: number, weeks = 4): DayCell[] {
-  const byDay = new Map<string, { count: number; seconds: number }>();
+  const byDay = new Map<string, { count: number; seconds: number; runs: number }>();
   for (const s of sessions) {
     const k = dayKey(s.startedAt);
-    const cur = byDay.get(k) ?? { count: 0, seconds: 0 };
-    byDay.set(k, { count: cur.count + 1, seconds: cur.seconds + s.durationSec });
+    const cur = byDay.get(k) ?? { count: 0, seconds: 0, runs: 0 };
+    byDay.set(k, { count: cur.count + 1, seconds: cur.seconds + s.durationSec, runs: cur.runs + (s.manual ? 1 : 0) });
   }
   const first = mondayOf(now);
   const today = dayKey(now);
@@ -42,7 +44,13 @@ export function activityGrid(sessions: Session[], now: number, weeks = 4): DayCe
   for (let i = -(weeks - 1) * 7; i < 7; i++) {
     const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
     const k = dayKey(d);
-    cells.push({ date: k, count: byDay.get(k)?.count ?? 0, seconds: byDay.get(k)?.seconds ?? 0, future: k > today });
+    cells.push({
+      date: k,
+      count: byDay.get(k)?.count ?? 0,
+      runs: byDay.get(k)?.runs ?? 0,
+      seconds: byDay.get(k)?.seconds ?? 0,
+      future: k > today,
+    });
   }
   return cells;
 }

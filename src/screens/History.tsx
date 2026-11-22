@@ -56,7 +56,14 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }
   return (
     <article className="session">
       <div className="session-head">
-        <strong className="session-name">{s.workoutName}</strong>
+        <strong className="session-name">
+          {s.manual && (
+            <span className="run-mark">
+              <Icon name="run" size={18} />
+            </span>
+          )}
+          {s.workoutName}
+        </strong>
         {!s.completed && <span className="badge early">Ended early</span>}
       </div>
       <div className="muted">{detail(s)}</div>
@@ -223,6 +230,7 @@ export function History({ now = Date.now() }: { now?: number }) {
             key={c.date}
             className={`cell${c.future ? ' future' : ''}${day === c.date ? ' selected' : ''}`}
             data-level={level(c.seconds, c.count)}
+            data-kind={c.count === 0 ? undefined : c.runs === c.count ? 'run' : c.runs > 0 ? 'mixed' : 'workout'}
             disabled={c.future || c.count === 0}
             aria-pressed={day === c.date}
             onClick={() => setDay(day === c.date ? null : c.date)}

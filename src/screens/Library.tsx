@@ -223,14 +223,18 @@ export function Library({ navigate }: { navigate: Navigate }) {
       <div className="week-strip" aria-label="This week">
         {weekCells.map((c, i) => {
           const isToday = c.date === todayKey;
+          const runOnly = c.count > 0 && c.runs === c.count;
+          const mixed = c.runs > 0 && c.runs < c.count;
+          const state = runOnly ? 'run' : mixed ? 'trained, run' : c.count > 0 ? 'trained' : c.future ? 'upcoming' : 'no session';
           return (
             <div key={c.date} className="week-day">
               <div
                 role="img"
-                className={`dot${c.count > 0 ? ' trained' : ''}${isToday ? ' today' : ''}${c.future ? ' future' : ''}`}
-                aria-label={`${dateLabel(c.date)}: ${c.count > 0 ? 'trained' : c.future ? 'upcoming' : 'no session'}${isToday ? ' (today)' : ''}`}
+                className={`dot${c.count > 0 ? ' trained' : ''}${runOnly ? ' run-day' : ''}${isToday ? ' today' : ''}${c.future ? ' future' : ''}`}
+                aria-label={`${dateLabel(c.date)}: ${state}${isToday ? ' (today)' : ''}`}
               >
-                {c.count > 0 && <Icon name="play" size={12} />}
+                {runOnly ? <Icon name="run" size={18} /> : c.count > 0 && <Icon name="play" size={12} />}
+                {mixed && <span className="run-badge" />}
               </div>
               <span className={isToday ? 'letter today' : 'letter'}>{WEEKDAY_LETTERS[i]}</span>
             </div>
@@ -239,7 +243,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
       </div>
 
       <div className="log-run">
-        <button className="btn" onClick={logRun}>
+        <button className="btn log-run-btn" onClick={logRun}>
           <Icon name="run" size={20} />
           Log run
         </button>

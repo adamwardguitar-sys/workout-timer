@@ -4,7 +4,7 @@ import { Library } from './Library';
 import { LIBRARY_KEY, listCorrupt, loadLibrary, saveLibrary } from '../store/library';
 import { seedWorkouts } from '../store/seed';
 import { saveActiveRun } from '../store/activeRun';
-import { addSession, loadHistory } from '../store/history';
+import { addSession, loadHistory, makeManualRun } from '../store/history';
 import { startRun } from '../engine/runner';
 
 beforeEach(() => {
@@ -313,6 +313,7 @@ describe('Log run', () => {
     setupRun();
     const btn = screen.getByRole('button', { name: 'Log run' });
     expect(btn.querySelector('svg')).not.toBeNull();
+    expect(btn.classList.contains('log-run-btn')).toBe(true);
   });
 
   it('one tap logs a run for today and lights up today in the week strip', async () => {
@@ -327,7 +328,27 @@ describe('Log run', () => {
     expect(loadHistory()).toHaveLength(1);
     expect(run).toMatchObject({ workoutName: 'Run', manual: true, completed: true, durationSec: 0 });
     expect(new Date(run.startedAt).toDateString()).toBe(new Date().toDateString());
-    expect(todayDot().getAttribute('aria-label')).toMatch(/trained/);
+    expect(todayDot().getAttribute('aria-label')).toMatch(/run/);
+    expect(todayDot().classList.contains('run-day')).toBe(true);
+    expect(todayDot().querySelector('svg')).not.toBeNull();
+  });
+
+  it('a day with only a run shows the running icon in orange, a workout day keeps the teal play mark, and both gets a badge', () => {
+    const [a] = loadLibrary();
+    const day = 86_400_000;
+    // yesterday: a workout; today: a workout and a run
+    addSession({ id: 'w1', workoutId: a.id, workoutName: 'x', mode: 'interval', startedAt: Date.now() - day, durationSec: 600, roundsDone: 1, laps: 0, completed: true });
+    addSession({ id: 'w2', workoutId: a.id, workoutName: 'x', mode: 'interval', startedAt: Date.now() - 1000, durationSec: 600, roundsDone: 1, laps: 0, completed: true });
+    addSession({ ...makeManualRun(Date.now()), id: 'r1' });
+    setupRun();
+    const days = within(screen.getByLabelText('This week')).getAllByRole('img');
+    const today = days.find((d) => /\(today\)/.test(d.getAttribute('aria-label') ?? ''))!;
+    expect(today.getAttribute('aria-label')).toMatch(/trained/);
+    expect(today.getAttribute('aria-label')).toMatch(/run/);
+    expect(today.classList.contains('run-day')).toBe(false); // a workout was done too
+    expect(today.querySelector('.run-badge')).not.toBeNull();
+    const yesterday = days.find((d) => /trained/.test(d.getAttribute('aria-label') ?? '') && d !== today);
+    if (yesterday) expect(yesterday.querySelector('.run-badge')).toBeNull();
   });
 
   it('shows a confirmation with Undo, and Undo takes the run back out', async () => {

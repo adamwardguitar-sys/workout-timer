@@ -85,6 +85,8 @@ The editor gets one **Advanced** fold-out (collapsed by default) that holds ever
 
 A **Log run** button on the home screen (under the week strip) logs a manual session for today in one tap: `{ workoutId: 'run', workoutName: 'Run', mode: 'custom', durationSec: 0, completed: true, manual: true }`. A "Run logged · Undo" confirmation shows for 8 seconds; double taps within 1.5 s log once; more than one run a day is allowed. It counts in the week strip, tiles and activity grid (a day with any session is always lit), and in History the run can have a time (minutes) added or edited, plus a note, like any session. Backups include it.
 
+Runs are **orange** (`--run: #ff9f43`) and use the running-figure icon: the Log run button, a run-only day in the week strip (orange dot with the runner), orange cells in History's grid, and the runner mark on the History entry. Workout days stay spearmint with the play mark; a day with both is spearmint with a small orange badge (strip) or ring (grid).
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

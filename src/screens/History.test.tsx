@@ -231,6 +231,31 @@ describe('History activity grid shows every logged day', () => {
   });
 });
 
+describe('History marks runs in orange', () => {
+  it('grid cells are tagged run, workout or mixed', () => {
+    saveHistory([
+      { ...makeManualRun(at(11, 20, 7)), id: 'r1' }, // today: run only
+      sess('w', at(11, 19, 8)), // yesterday: workout only
+      sess('w2', at(11, 18, 8)), // two days ago: workout + run
+      { ...makeManualRun(at(11, 18, 18)), id: 'r2' },
+    ]);
+    render(<History now={NOW} />);
+    const kind = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('data-kind');
+    expect(kind(/^Fri 20 Nov/)).toBe('run');
+    expect(kind(/^Thu 19 Nov/)).toBe('workout');
+    expect(kind(/^Wed 18 Nov/)).toBe('mixed');
+    expect(screen.getByRole('button', { name: 'Tue 17 Nov: no sessions' }).getAttribute('data-kind')).toBeNull();
+  });
+
+  it('a logged run card shows the running icon', () => {
+    saveHistory([{ ...makeManualRun(at(11, 20, 7)), id: 'r1' }, sess('w', at(11, 19, 8))]);
+    render(<History now={NOW} />);
+    const [runCard, workoutCard] = screen.getAllByRole('article');
+    expect(runCard.querySelector('.run-mark svg')).not.toBeNull();
+    expect(workoutCard.querySelector('.run-mark')).toBeNull();
+  });
+});
+
 describe('History manual runs', () => {
   const runAt = (id: string, startedAt: number) => ({ ...makeManualRun(startedAt), id });
 
