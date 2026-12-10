@@ -205,6 +205,20 @@ describe('History log a day', () => {
   });
 });
 
+describe('History session rows keep their actions behind More', () => {
+  it('a row shows its details and a More button; the actions open from it', async () => {
+    const { user } = setup([sess('a', at(11, 20, 8))]);
+    const card = screen.getAllByRole('article')[0];
+    const more = within(card).getByRole('button', { name: 'More options for Full Body A session' });
+    const actions = card.querySelector('.session-actions')!;
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(actions.classList.contains('open')).toBe(false);
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(actions.classList.contains('open')).toBe(true);
+  });
+});
+
 describe('History weights', () => {
   const tracked = ['Goblet Squat', 'Bicep Curls'];
   const wlist = [

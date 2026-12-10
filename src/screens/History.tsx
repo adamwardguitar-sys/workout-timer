@@ -58,6 +58,7 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }:
   const kind = sessionKind(s);
   const canWeigh = (s.tracked?.length ?? 0) > 0;
   const [editingTime, setEditingTime] = useState(false);
+  const [menu, setMenu] = useState(false);
   const minutesOf = () => (s.durationSec > 0 ? Math.round(s.durationSec / 60) : undefined);
   const [minutes, setMinutes] = useState<number | undefined>(minutesOf);
   const [km, setKm] = useState<number | undefined>(s.distanceKm);
@@ -85,6 +86,14 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }:
           {s.workoutName}
         </strong>
         {!s.completed && <span className="badge early">Ended early</span>}
+        <button
+          className="btn ghost icon more"
+          aria-label={`More options for ${s.workoutName} session`}
+          aria-expanded={menu}
+          onClick={() => setMenu(!menu)}
+        >
+          <Icon name="more" />
+        </button>
       </div>
       <div className="muted">{detail(s)}</div>
 
@@ -177,18 +186,30 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }:
         <>
           {s.note && <p className="session-note">{s.note}</p>}
           {!editingWeights && !editingTime && (
-            <div className="session-actions">
+            <div className={`session-actions${menu ? ' open' : ''}`}>
               {s.manual && (
-                <button className="btn ghost small" onClick={() => setEditingTime(true)}>
+                <button className="btn ghost small" onClick={() => {
+                    setMenu(false);
+                    setEditingTime(true);
+                  }}>
                   {s.durationSec > 0 || s.distanceKm ? 'Edit details' : 'Add details'}
                 </button>
               )}
               {canWeigh && (
-                <button className="btn ghost small" onClick={() => setEditingWeights(true)}>
+                <button className="btn ghost small" onClick={() => {
+                    setMenu(false);
+                    setEditingWeights(true);
+                  }}>
                   {s.weights?.length ? 'Edit weights' : 'Add weights'}
                 </button>
               )}
-              <button className="btn ghost small" onClick={() => setEditing(true)}>
+              <button
+                className="btn ghost small"
+                onClick={() => {
+                  setMenu(false);
+                  setEditing(true);
+                }}
+              >
                 {s.note ? 'Edit note' : 'Add note'}
               </button>
               <button className="btn ghost small danger" onClick={onDelete}>

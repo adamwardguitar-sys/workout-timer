@@ -102,6 +102,14 @@ Goal: track workouts properly so you can reflect week on week, with as little in
 - **History is a week.** A week card (Monday to Sunday, ‹ › between weeks, back to the first week with a session) shows seven tappable day cells (teal workout, orange run, violet activity, ring when mixed), and sessions, active time and km run for the week, each with **last week's figure** underneath (plain data, no good/bad colouring, no streaks). Only that week's sessions are listed. The 12-week chart's bars are buttons that jump to a week. Records add Sessions and Run distance (runs only).
 - Data layer: `ACTIVITY_TYPES`, `hasDistance`, `recentActivityNames`, `replaceSessions`, `weekSummary`, `weekStartKey`, `shiftWeek`; `weeklyTotals.runKm` and `records.totalRunKm`.
 
+## Revision 14 (2026-12-10): calm mobile pass
+
+The phone view had too many boxes, labels and controls competing. Rules now: one accent per meaning (teal = workouts and actions, orange = runs, violet = other activities; everything else white and grey), rows with hairlines instead of boxed cards, sentence-case labels instead of tracked capitals, and secondary actions behind a More (three dots) button.
+
+- **Home:** greeting with a + (new workout) icon, the week as a bare row of dots, Log run / Other / km this week, then the workouts as plain rows (name, a quiet meta line, play). The brand banner, the duplicate Up next block (kept only as Resume while a run is waiting) and the Library heading (still there for screen readers) are gone. Reorder, duplicate and delete sit behind each row's More button.
+- **History:** week card with bare day cells and a three-number strip (sessions, active time, km run, each with last week's figure underneath); sessions as plain rows whose actions (details, weights, note, delete) sit behind More; records as a simple list.
+- Surfaces are flat (no gradients or shadows on rows and buttons); only the primary Start and Resume buttons keep a glow.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

@@ -258,21 +258,27 @@ describe('Library', () => {
       expect(today[0].getAttribute('aria-label')).toMatch(/trained/);
     });
 
-    it('features your most recently done workout as Up next, with a quick start', async () => {
-      const [a, b] = loadLibrary();
-      addSession(logged('1', a.id, Date.now() - 5 * day));
-      addSession(logged('2', b.id, Date.now() - 1 * day));
-      const { navigate, user } = setup();
-      const hero = screen.getByRole('region', { name: 'Up next' });
-      expect(within(hero).getByText('Full Body B')).toBeInTheDocument();
-      await user.click(within(hero).getByRole('button', { name: 'Quick start Full Body B' }));
-      expect(navigate).toHaveBeenCalledWith({ name: 'run', id: b.id });
+    it('has no separate Up next block (the list is the list) unless a run is waiting', () => {
+      setup();
+      expect(screen.queryByRole('region', { name: 'Up next' })).not.toBeInTheDocument();
     });
 
-    it('features the first workout when nothing has been done yet', () => {
+    it('keeps reorder, duplicate and delete behind a More button on each row', async () => {
+      const { user } = setup();
+      const more = screen.getByRole('button', { name: 'More options for Full Body A' });
+      const card = more.closest('li')!;
+      expect(more).toHaveAttribute('aria-expanded', 'false');
+      expect(card.classList.contains('open')).toBe(false);
+      await user.click(more);
+      expect(more).toHaveAttribute('aria-expanded', 'true');
+      expect(card.classList.contains('open')).toBe(true);
+      await user.click(more);
+      expect(card.classList.contains('open')).toBe(false);
+    });
+
+    it('has no brand banner above the greeting', () => {
       setup();
-      const hero = screen.getByRole('region', { name: 'Up next' });
-      expect(within(hero).getByText('Full Body A')).toBeInTheDocument();
+      expect(screen.queryByText('Workout Timer')).not.toBeInTheDocument();
     });
 
     it('shows an estimated time for fixed-length workouts only', () => {

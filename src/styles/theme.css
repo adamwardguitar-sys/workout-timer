@@ -441,3 +441,84 @@ button.progress-row[aria-expanded='true'] .chev { transform: rotate(180deg); }
 .log-sheet .minutes-row { flex-wrap: wrap; margin-bottom: 8px; }
 .log-sheet input[type='text'] { flex: 1; min-width: 0; }
 .week-km { color: var(--run); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* =====================================================================
+   Calm layer: flatter surfaces, rows instead of boxes, quieter labels.
+   One accent per meaning: teal = workouts and actions, orange = runs,
+   violet = other activities. Everything else is white and grey.
+   ===================================================================== */
+:root { --surface: rgba(255, 255, 255, 0.05); --hair: rgba(255, 255, 255, 0.1); }
+
+h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1rem; }
+h2 { font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-dim); margin: 1.9rem 0 0.6rem; }
+.field-label, .preset-title { text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+
+.btn { background: var(--surface); box-shadow: none; border-color: var(--hair); }
+.btn.ghost { background: transparent; }
+.btn.primary { background: var(--accent-grad); box-shadow: none; }
+.btn.huge { box-shadow: var(--accent-glow); }
+.hero { border-radius: var(--radius); }
+.eyebrow { text-transform: none; letter-spacing: 0; font-size: 0.85rem; font-weight: 700; }
+
+/* home */
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; }
+.greeting { margin-top: 0; font-weight: 700; }
+.btn.new-workout { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; }
+.week-strip { padding: 0; margin-bottom: 18px; background: none; border: 0; box-shadow: none; gap: 4px; }
+.dot { width: 32px; height: 32px; }
+.dot.trained, .dot.run-day, .dot.activity-day { box-shadow: none; }
+.log-run { margin: 0 0 22px; gap: 8px; }
+.log-run-btn { border-color: var(--hair); }
+.week-km { font-size: 0.9rem; margin-left: 4px; }
+
+.card-list { gap: 0; margin: 0 0 1rem; }
+.card { display: grid; gap: 0; padding: 14px 0; background: none; box-shadow: none; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; }
+.card-top { grid-template-columns: 1fr auto auto; gap: 6px; }
+.card-main { gap: 2px; }
+.card-title { font-size: 1.1rem; font-weight: 600; min-height: 32px; }
+.card-meta { margin-top: 0; gap: 12px; font-size: 0.85rem; }
+.card-last { font-size: 0.8rem; margin-top: 2px; }
+.btn.play { width: 48px; min-height: 48px; height: 48px; border-radius: 50%; }
+.btn.more { width: 40px; min-height: 40px; height: 40px; border: 0; color: var(--text-dim); }
+.card-foot { display: none; border-top: 0; padding-top: 6px; }
+.card.open .card-foot { display: flex; }
+.card.dragging { background: var(--bg-2); border-radius: var(--radius-sm); }
+
+/* history */
+.week-title h2 { margin: 0; color: var(--text); font-size: 1.1rem; font-weight: 700; }
+.week-card .stats { gap: 0; margin-top: 18px; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); justify-content: stretch; flex-wrap: nowrap; }
+.week-card .stat { flex: 1; min-width: 0; padding: 14px 4px; background: none; border: 0; box-shadow: none; border-radius: 0; text-align: center; }
+.week-card .stat + .stat { border-left: 1px solid var(--hair); }
+.week-card .stat-value, .week-card .stat[data-testid='stat-sessions'] .stat-value, .week-card .stat[data-testid='stat-time'] .stat-value { color: var(--text); }
+.week-card .stat[data-testid='stat-km'] .stat-value { color: var(--run); }
+.week-card .stat-label { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+
+.day-group h2 { margin-top: 1.6rem; }
+.session { padding: 12px 0; margin: 0; background: none; box-shadow: none; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; }
+.session-head { min-height: 36px; }
+.session-name { font-weight: 600; }
+.session-head .btn.more { margin-left: auto; width: 36px; min-height: 36px; height: 36px; }
+.session-actions { display: none; flex-wrap: wrap; }
+.session-actions.open { display: flex; }
+
+.mix-track { height: 6px; }
+.records { grid-template-columns: 1fr; gap: 0; }
+.record { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 0; background: none; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; }
+.record-label { grid-column: 1; grid-row: 1; color: var(--text); font-size: 1rem; }
+.record-value { grid-column: 2; grid-row: 1; font-size: 1.05rem; font-weight: 700; }
+.record-sub { grid-column: 1 / -1; grid-row: 2; }
+.progress-list { gap: 0; }
+.progress-list li { background: none; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; }
+.progress-list li.open { border-color: var(--hair); }
+.progress-row { padding: 12px 4px; }
+.chart { padding: 0; }
+
+/* sheets and chrome */
+.sheet { background: var(--bg-2); }
+.pick { background: var(--surface); border-color: var(--hair); }
+.tabbar { background: rgba(20, 23, 26, 0.92); border-top: 1px solid var(--hair); }
+.tab[aria-current='page'] { background: none; }
+.week-card .cell { aspect-ratio: auto; height: 40px; }
+.cell[data-level='3'], .cell[data-kind='run'][data-level='3'], .cell[data-kind='activity'][data-level='3'] { box-shadow: none; }
+.week-card .grid { gap: 4px; }
+.week-letters { margin-bottom: 6px; }

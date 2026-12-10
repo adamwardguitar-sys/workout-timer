@@ -7,7 +7,7 @@ type Metric = 'time' | 'sessions' | 'km';
 
 const W = 320;
 const H = 160;
-const PAD = { l: 42, r: 8, t: 28, b: 26 };
+const PAD = { l: 56, r: 8, t: 28, b: 26 };
 const PLOT_W = W - PAD.l - PAD.r;
 const PLOT_H = H - PAD.t - PAD.b;
 const MAX_BAR = 24;

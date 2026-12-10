@@ -24,7 +24,7 @@ Every workout you do is logged automatically, including ones you end early (anyt
 - **History tab:** a week-by-week review. A week card (‹ › to move between weeks) shows the seven days (tap any day to log something on it), then sessions, active time and **km run** for that week, each next to last week's figure. Below it: that week's sessions (with time, rounds, weights, notes), a 12-week trend chart (time, sessions or km run; tap a bar to jump to that week), what you do most, records (longest run, best pace, longest session, busiest week, totals), and exercise weights over time.
 - **Weights:** tick **Track weight** on the exercises where it applies in the editor (unticked means N/A). When a workout ends you are asked for the weight for just those exercises, starting from what you lifted last time. You can add or edit weights on any past session. Choose kg or lb in Settings.
 - **Logging things by hand:** the **Log run** button on the home screen logs a run for today in one tap (a km box appears right after, with a short Undo); **Other** opens a sheet to log anything else for today. In History, tap any day to open the same sheet for that date: tap Run, Walk, Cycling, Surfing, Yoga… (or Other for your own name) and it is saved straight away. Minutes, km and a number of days (for a week of surfing) are optional and save as you type. Runs are orange with the running icon, other activities violet, workouts teal. Home shows the km you have run this week.
-- **Workout cards** show when you last did them and how many times. Backups include your history.
+- **Workout rows** show when you last did them and how many times; reorder, duplicate and delete live behind each row's three-dot button. Backups include your history.
 
 ## Install on your phone
 
