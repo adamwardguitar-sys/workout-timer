@@ -522,3 +522,14 @@ h2 { font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing:
 .cell[data-level='3'], .cell[data-kind='run'][data-level='3'], .cell[data-kind='activity'][data-level='3'] { box-shadow: none; }
 .week-card .grid { gap: 4px; }
 .week-letters { margin-bottom: 6px; }
+
+/* folded sessions list */
+.fold { margin-top: 1.9rem; border-top: 1px solid var(--hair); }
+.fold-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 4px; background: none; border: 0; color: var(--text); font-size: 1rem; font-weight: 600; text-align: left; }
+.fold-toggle > span:first-child { flex: 1; }
+.fold-count { color: var(--text-dim); font-weight: 500; font-variant-numeric: tabular-nums; }
+.fold-toggle .icon { color: var(--text-dim); transform: rotate(-90deg); transition: transform 0.15s ease; }
+.fold.open .fold-toggle .icon { transform: rotate(0deg); }
+.fold-body { display: none; }
+.fold.open .fold-body { display: block; }
+.fold-body .day-group:first-child h2 { margin-top: 0.4rem; }

@@ -249,6 +249,7 @@ export function History({ now = Date.now() }: { now?: number }) {
   const [weekStart, setWeekStart] = useState(thisStart);
   const [logDay, setLogDay] = useState<string | null>(null);
   const [openChart, setOpenChart] = useState<string | null>(null);
+  const [foldOpen, setFoldOpen] = useState(false);
 
   const earliest = h.sessions.reduce((min, s) => (s.startedAt < min ? s.startedAt : min), now);
   const earliestStart = weekStartKey(earliest);
@@ -315,25 +316,6 @@ export function History({ now = Date.now() }: { now?: number }) {
       </section>
 
       {logDay !== null && <LogSheet day={logDay} now={now} history={h} onClose={() => setLogDay(null)} />}
-
-      {groups.map((g) => (
-          <div key={g.date} className="day-group">
-            <h2>
-              {relativeDay(g.sessions[0].startedAt, now)} · {dateLabel(g.date)}
-            </h2>
-            {g.sessions.map((s) => (
-              <SessionCard
-                key={s.id}
-                s={s}
-                defaultUnit={defaultUnit}
-                onNote={(t) => h.note(s.id, t)}
-                onWeights={(list, unit) => h.weights(s.id, list, unit)}
-                onDetails={(d) => h.details(s.id, d)}
-                onDelete={() => remove(s)}
-              />
-            ))}
-          </div>
-        ))}
 
       {h.sessions.length > 0 && (
         <>
@@ -462,6 +444,35 @@ export function History({ now = Date.now() }: { now?: number }) {
         </section>
       )}
 
+      {groups.length > 0 && (
+        <section className={`fold${foldOpen ? ' open' : ''}`} aria-label="Sessions list">
+          <button className="fold-toggle" aria-expanded={foldOpen} onClick={() => setFoldOpen(!foldOpen)}>
+            <span>Sessions</span>
+            <span className="fold-count">{cur.sessions}</span>
+            <Icon name="chevron" size={18} />
+          </button>
+          <div className="fold-body">
+          {groups.map((g) => (
+              <div key={g.date} className="day-group">
+                <h2>
+                  {relativeDay(g.sessions[0].startedAt, now)} · {dateLabel(g.date)}
+                </h2>
+                {g.sessions.map((s) => (
+                  <SessionCard
+                    key={s.id}
+                    s={s}
+                    defaultUnit={defaultUnit}
+                    onNote={(t) => h.note(s.id, t)}
+                    onWeights={(list, unit) => h.weights(s.id, list, unit)}
+                    onDetails={(d) => h.details(s.id, d)}
+                    onDelete={() => remove(s)}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }

@@ -219,6 +219,32 @@ describe('History session rows keep their actions behind More', () => {
   });
 });
 
+describe('History sessions fold at the bottom', () => {
+  const list = [sess('a', at(11, 20, 8)), sess('b', at(11, 19, 8))];
+
+  it('the week\'s sessions sit in a folded section after the analytics and open from a button', async () => {
+    const { user } = setup(list);
+    const toggle = within(screen.getByLabelText('Sessions list')).getByRole('button', { name: /Sessions/ });
+    const fold = toggle.closest('.fold')!;
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(fold.classList.contains('open')).toBe(false);
+    expect(toggle).toHaveTextContent('2');
+    const records = screen.getByRole('heading', { name: 'Records' });
+    expect(records.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(fold as HTMLElement).getAllByRole('article')).toHaveLength(2);
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(fold.classList.contains('open')).toBe(true);
+    await user.click(toggle);
+    expect(fold.classList.contains('open')).toBe(false);
+  });
+
+  it('has no Sessions fold when the week has no sessions', () => {
+    setup();
+    expect(screen.queryByLabelText('Sessions list')).not.toBeInTheDocument();
+  });
+});
+
 describe('History weights', () => {
   const tracked = ['Goblet Squat', 'Bicep Curls'];
   const wlist = [

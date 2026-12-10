@@ -110,6 +110,8 @@ The phone view had too many boxes, labels and controls competing. Rules now: one
 - **History:** week card with bare day cells and a three-number strip (sessions, active time, km run, each with last week's figure underneath); sessions as plain rows whose actions (details, weights, note, delete) sit behind More; records as a simple list.
 - Surfaces are flat (no gradients or shadows on rows and buttons); only the primary Start and Resume buttons keep a glow.
 
+Follow-up: the selected week's day-by-day sessions sit at the **bottom** of History in a folded **Sessions** section (count and a chevron; closed until opened), after the chart, what you do, records and exercise weights.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.
