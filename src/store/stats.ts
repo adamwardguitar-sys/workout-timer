@@ -1,4 +1,4 @@
-import { sessionKind, type Session, type WeightUnit } from './history';
+import { paceSecPerKm, sessionKind, type Session, type SessionKind, type WeightUnit } from './history';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -136,4 +136,104 @@ export function exerciseProgress(sessions: Session[]): ExerciseProgress[] {
     rows.push({ exercise: e.exercise, latest, points, ...(previous ? { previous } : {}) });
   }
   return rows.sort((a, b) => b.latest.at - a.latest.at);
+}
+
+export interface WeekTotal {
+  /** Monday of the week, YYYY-MM-DD. */
+  start: string;
+  sessions: number;
+  seconds: number;
+  km: number;
+}
+
+/** `weeks` Monday-to-Sunday totals ending with the current week, oldest first. */
+export function weeklyTotals(sessions: Session[], now: number, weeks = 12): WeekTotal[] {
+  const first = mondayOf(now);
+  const out: WeekTotal[] = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    out.push({ start: dayKey(new Date(first.getFullYear(), first.getMonth(), first.getDate() - i * 7)), sessions: 0, seconds: 0, km: 0 });
+  }
+  const byStart = new Map(out.map((w) => [w.start, w]));
+  for (const s of sessions) {
+    if (s.startedAt > now) continue;
+    const w = byStart.get(dayKey(mondayOf(s.startedAt)));
+    if (!w) continue;
+    w.sessions += 1;
+    w.seconds += s.durationSec;
+    w.km += s.distanceKm ?? 0;
+  }
+  for (const w of out) w.km = Math.round(w.km * 100) / 100;
+  return out;
+}
+
+export interface MixRow {
+  key: string;
+  name: string;
+  kind: SessionKind;
+  count: number;
+  seconds: number;
+  km: number;
+}
+
+/** What you do, ranked by how often (then by time). */
+export function activityMix(sessions: Session[]): MixRow[] {
+  const rows = new Map<string, MixRow & { lastAt: number }>();
+  for (const s of sessions) {
+    const cur = rows.get(s.workoutId) ?? { key: s.workoutId, name: s.workoutName, kind: sessionKind(s), count: 0, seconds: 0, km: 0, lastAt: 0 };
+    cur.count += 1;
+    cur.seconds += s.durationSec;
+    cur.km += s.distanceKm ?? 0;
+    if (s.startedAt >= cur.lastAt) {
+      cur.lastAt = s.startedAt;
+      cur.name = s.workoutName; // most recent spelling
+    }
+    rows.set(s.workoutId, cur);
+  }
+  return [...rows.values()]
+    .map(({ lastAt: _l, ...r }) => {
+      void _l;
+      return { ...r, km: Math.round(r.km * 100) / 100 };
+    })
+    .sort((a, b) => b.count - a.count || b.seconds - a.seconds);
+}
+
+export interface Records {
+  longestRun?: { km: number; at: number };
+  bestPace?: { secPerKm: number; km: number; at: number };
+  longestSession?: { seconds: number; name: string; at: number };
+  busiestWeek?: { start: string; sessions: number };
+  totalKm: number;
+  totalSeconds: number;
+}
+
+/** A run has to be at least this far to count towards the best pace. */
+const MIN_PACE_KM = 1;
+
+export function records(sessions: Session[]): Records {
+  const out: Records = { totalKm: 0, totalSeconds: 0 };
+  const perWeek = new Map<string, number>();
+  const ordered = [...sessions].sort((a, b) => a.startedAt - b.startedAt);
+  for (const s of ordered) {
+    out.totalSeconds += s.durationSec;
+    out.totalKm += s.distanceKm ?? 0;
+    const wk = dayKey(mondayOf(s.startedAt));
+    perWeek.set(wk, (perWeek.get(wk) ?? 0) + 1);
+    if (s.durationSec > 0 && s.durationSec > (out.longestSession?.seconds ?? 0)) {
+      out.longestSession = { seconds: s.durationSec, name: s.workoutName, at: s.startedAt };
+    }
+    if (sessionKind(s) === 'run' && s.distanceKm && s.distanceKm > (out.longestRun?.km ?? 0)) {
+      out.longestRun = { km: s.distanceKm, at: s.startedAt };
+    }
+    const pace = paceSecPerKm(s);
+    if (sessionKind(s) === 'run' && pace !== undefined && s.distanceKm! >= MIN_PACE_KM && pace < (out.bestPace?.secPerKm ?? Infinity)) {
+      out.bestPace = { secPerKm: pace, km: s.distanceKm!, at: s.startedAt };
+    }
+  }
+  out.totalKm = Math.round(out.totalKm * 100) / 100;
+  for (const [start, n] of perWeek) {
+    if (n > (out.busiestWeek?.sessions ?? 0) || (n === out.busiestWeek?.sessions && start > out.busiestWeek.start)) {
+      out.busiestWeek = { start, sessions: n };
+    }
+  }
+  return out;
 }

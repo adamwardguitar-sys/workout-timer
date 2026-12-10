@@ -388,3 +388,23 @@ button.progress-row[aria-expanded='true'] .chev { transform: rotate(180deg); }
 .add-activity { padding: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--panel-edge); border-radius: var(--radius-sm); margin-bottom: 12px; }
 .add-activity input[type='text'], .add-activity input:not([type]) { width: 100%; }
 .add-activity .minutes-row { flex-wrap: wrap; }
+
+/* ---- weekly chart, activity mix, records ---- */
+.chart .bar { fill: var(--chart-1); }
+.chart .bar.active { fill: #19b9a2; }
+.chart.weekly .hit:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.segmented { display: inline-flex; gap: 2px; padding: 3px; margin: 4px 0 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--panel-edge); border-radius: 999px; }
+.seg { min-height: 36px; padding: 0 14px; background: transparent; border: 0; border-radius: 999px; color: var(--text-dim); font-weight: 700; }
+.seg[aria-pressed='true'] { background: var(--accent-grad); color: var(--accent-ink); }
+.trends { padding: 4px 0; }
+.mix-list, .records { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mix-row { display: grid; gap: 6px; }
+.mix-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.mix-name { overflow-wrap: anywhere; }
+.mix-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.mix-fill { display: block; height: 100%; border-radius: 4px; background: var(--chart-1); }
+.records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record { padding: 12px 14px; background: var(--panel-grad), var(--panel); border: 1px solid var(--panel-edge); border-radius: var(--radius-sm); }
+.record-value { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.record-label { color: var(--text-dim); font-size: 0.82rem; }
+.record-sub { color: var(--text-dim); font-size: 0.78rem; }

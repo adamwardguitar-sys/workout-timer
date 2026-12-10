@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { NumberField } from '../components/NumberField';
 import { WeightChart } from '../components/WeightChart';
+import { WeeklyChart } from '../components/WeeklyChart';
 import { WeightFields } from '../components/WeightFields';
 import { useHistory } from '../hooks/useHistory';
-import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay } from '../model/format';
+import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay, shortDate } from '../model/format';
 import { makeActivityDays, paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
 import { loadSettings } from '../store/settings';
-import { activityGrid, exerciseProgress, groupByDay, thisWeek, type DayCell } from '../store/stats';
+import { activityGrid, activityMix, exerciseProgress, groupByDay, records, thisWeek, weeklyTotals, type DayCell } from '../store/stats';
 
 const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -246,7 +247,7 @@ function AddActivity({ names, onSave, onCancel }: AddActivityProps) {
         <NumberField min={1} allowEmpty aria-label="Days" value={days} onChange={setDays} />
         <span className="muted">{days === 1 || days === undefined ? 'day' : 'days'}</span>
       </div>
-      <textarea className="note" aria-label="Note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="note" aria-label="Note" placeholder="Note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="notice-actions">
         <button
           className="btn primary"
@@ -275,6 +276,10 @@ export function History({ now = Date.now() }: { now?: number }) {
   const month = grid.reduce((n, c) => n + c.count, 0);
   const groups = groupByDay(h.sessions).filter((g) => day === null || g.date === day);
   const progress = exerciseProgress(h.sessions);
+  const weekly = weeklyTotals(h.sessions, now, 12);
+  const mix = activityMix(h.sessions);
+  const rec = records(h.sessions);
+  const mixMax = Math.max(1, ...mix.map((m) => m.count));
 
   function remove(s: Session) {
     if (window.confirm(`Delete this ${s.workoutName} session from your history?`)) h.remove(s.id);
@@ -350,6 +355,86 @@ export function History({ now = Date.now() }: { now?: number }) {
             setAdding(false);
           }}
         />
+      )}
+
+      {h.sessions.length > 0 && (
+        <>
+          <section aria-label="Trends" className="trends">
+            <h2>Last 12 weeks</h2>
+            <WeeklyChart weeks={weekly} />
+          </section>
+
+          <section aria-label="What you do">
+            <h2>What you do</h2>
+            <ul className="mix-list" aria-label="What you do">
+              {mix.map((m) => (
+                <li key={m.key} className="mix-row">
+                  <div className="mix-top">
+                    <strong className="mix-name">{m.name}</strong>
+                    <span className="muted">
+                      {[plural(m.count, 'session'), m.seconds > 0 ? formatDuration(m.seconds) : null, m.km > 0 ? formatDistance(m.km) : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                  <span className="mix-track" aria-hidden>
+                    <span className="mix-fill" style={{ width: `${(m.count / mixMax) * 100}%` }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-label="Records section">
+            <h2>Records</h2>
+            <ul className="records" aria-label="Records">
+              {rec.longestRun && (
+                <li className="record">
+                  <div className="record-value">{formatDistance(rec.longestRun.km)}</div>
+                  <div className="record-label">Longest run</div>
+                  <div className="record-sub">{shortDate(rec.longestRun.at)}</div>
+                </li>
+              )}
+              {rec.bestPace && (
+                <li className="record">
+                  <div className="record-value">{formatPace(rec.bestPace.secPerKm)}</div>
+                  <div className="record-label">Best pace</div>
+                  <div className="record-sub">
+                    {formatDistance(rec.bestPace.km)} · {shortDate(rec.bestPace.at)}
+                  </div>
+                </li>
+              )}
+              {rec.longestSession && (
+                <li className="record">
+                  <div className="record-value">{formatDuration(rec.longestSession.seconds)}</div>
+                  <div className="record-label">Longest session</div>
+                  <div className="record-sub">
+                    {rec.longestSession.name} · {shortDate(rec.longestSession.at)}
+                  </div>
+                </li>
+              )}
+              {rec.busiestWeek && (
+                <li className="record">
+                  <div className="record-value">{plural(rec.busiestWeek.sessions, 'session')}</div>
+                  <div className="record-label">Busiest week</div>
+                  <div className="record-sub">Week of {dateLabel(rec.busiestWeek.start)}</div>
+                </li>
+              )}
+              {rec.totalKm > 0 && (
+                <li className="record">
+                  <div className="record-value">{formatDistance(rec.totalKm)}</div>
+                  <div className="record-label">Total distance</div>
+                </li>
+              )}
+              {rec.totalSeconds > 0 && (
+                <li className="record">
+                  <div className="record-value">{formatDuration(rec.totalSeconds)}</div>
+                  <div className="record-label">Total time</div>
+                </li>
+              )}
+            </ul>
+          </section>
+        </>
       )}
 
       {progress.length > 0 && (

@@ -87,6 +87,12 @@ A **Log run** button on the home screen (under the week strip) logs a manual ses
 
 Runs are **orange** (`--run: #ff9f43`) and use the running-figure icon: the Log run button, a run-only day in the week strip (orange dot with the runner), orange cells in History's grid, and the runner mark on the History entry. Workout days stay spearmint with the play mark; a day with both is spearmint with a small orange badge (strip) or ring (grid).
 
+## Revision 12 (2026-12-10): distance, custom activities and analytics
+
+- **Distance.** `Session.distanceKm?` (number ≥ 0). After Log run, a km box sits beside "Run logged · Undo" (typing saves to the run and keeps the confirmation open). Manual sessions have an **Add/Edit details** editor in History with minutes and km. Pace (min/km) shows when both a time and a distance exist.
+- **Custom activities.** Any past or current day in History's 4-week grid is tappable. A selected day offers **Add activity**: name (suggestions: Surfing, Walk, Cycling, Swimming, Hiking, Yoga, Sport, plus names used before), minutes, km, **Days** (the same activity for that many consecutive days from the tapped day, at most 31, days still to come skipped) and a note. Entries are `manual` sessions with `workoutId: 'activity:<slug>'`, stamped at midday (today: now). Naming one Run or Running makes it a normal orange run. `sessionKind` is `workout` (timer), `run` or `activity`. Activities are violet in the grid and week strip.
+- **Analytics** (History, shown once there is a session): a **Last 12 weeks** bar chart with a Time / Sessions / Distance switch (single hue, hairline grid, latest bar labelled, tooltip on hover and keyboard focus with the value first, a table under Show data); **What you do**, a ranked bar list of workouts, runs and activities with count, time and km; **Records**: longest run, best pace (runs of 1 km or more), longest session, busiest week, total distance and total time (those with no data are left out).
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

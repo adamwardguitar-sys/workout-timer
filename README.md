@@ -21,9 +21,9 @@ Every workout has a configurable **get ready** countdown (30 seconds by default)
 
 Every workout you do is logged automatically, including ones you end early (anything past 30 seconds). It is a record, not a scoreboard: no streaks to chase.
 
-- **History tab:** this week's sessions and time, the last four weeks (with a per-week average), a 4-week activity grid (tap a day to see just that day), exercise weights over time (tap an exercise for its trend chart, with a table of every value), and every past session with its time, rounds, weights and an optional note.
+- **History tab:** this week's sessions and time, the last four weeks (with a per-week average), a 4-week activity grid (tap a day to see just that day, or to add an activity such as surfing for one or several days), a 12-week trend chart (time, sessions or distance), what you do most, records (longest run, best pace, longest session, busiest week), exercise weights over time (tap an exercise for its trend chart, with a table of every value), and every past session with its time, rounds, weights and an optional note.
 - **Weights:** tick **Track weight** on the exercises where it applies in the editor (unticked means N/A). When a workout ends you are asked for the weight for just those exercises, starting from what you lifted last time. You can add or edit weights on any past session. Choose kg or lb in Settings.
-- **Log run:** a button on the home screen logs a run for today in one tap (a short Undo appears for a few seconds). It shows as an orange running icon on that day in your week strip (workout days stay teal) and in History, where you can add how long it took and a note.
+- **Log run:** a button on the home screen logs a run for today in one tap (a short Undo appears for a few seconds). It shows as an orange running icon on that day in your week strip (workout days stay teal) and in History, where you can add how long it took, the distance in km (a km box appears right after you tap Log run) and a note. Pace is shown when both are set.
 - **Workout cards** show when you last did them and how many times. Backups include your history.
 
 ## Install on your phone

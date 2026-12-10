@@ -1,4 +1,4 @@
-import { activityGrid, exerciseProgress, groupByDay, lastWeights, thisWeek, workoutStats } from './stats';
+import { activityGrid, activityMix, exerciseProgress, groupByDay, lastWeights, records, thisWeek, weeklyTotals, workoutStats } from './stats';
 import type { Session } from './history';
 
 // Local-time dates so the tests do not depend on the machine's timezone.
@@ -122,5 +122,107 @@ describe('weights', () => {
   it('does not compare weights across different units', () => {
     const mixed = [w('a', at(11, 2), [{ exercise: 'Row', value: 40 }], 'lb'), w('b', at(11, 9), [{ exercise: 'Row', value: 20 }], 'kg')];
     expect(exerciseProgress(mixed)[0].previous).toBeUndefined();
+  });
+});
+
+const run = (id: string, t: number, durationSec: number, distanceKm?: number): Session => ({
+  ...sess(id, t, durationSec),
+  manual: true,
+  workoutId: 'run',
+  workoutName: 'Run',
+  ...(distanceKm ? { distanceKm } : {}),
+});
+const surf = (id: string, t: number, durationSec = 3600): Session => ({
+  ...sess(id, t, durationSec),
+  manual: true,
+  workoutId: 'activity:surfing',
+  workoutName: 'Surfing',
+});
+
+describe('weeklyTotals', () => {
+  it('gives one entry per week, oldest first, ending with the current week', () => {
+    const w = weeklyTotals([], NOW, 12);
+    expect(w).toHaveLength(12);
+    expect(w[11].start).toBe('2026-11-16');
+    expect(w[10].start).toBe('2026-11-09');
+    expect(w[0].start).toBe('2026-08-31');
+    expect(w.every((x) => x.sessions === 0 && x.seconds === 0 && x.km === 0)).toBe(true);
+  });
+
+  it('adds up sessions, active seconds and kilometres per week (Monday to Sunday)', () => {
+    const w = weeklyTotals(
+      [
+        sess('a', at(11, 16), 600),
+        run('r', at(11, 20, 8), 1500, 5),
+        surf('s', at(11, 15), 3600), // previous Sunday
+        run('old', at(1, 5), 600, 2), // outside the window
+      ],
+      NOW,
+      12,
+    );
+    expect(w[11]).toMatchObject({ sessions: 2, seconds: 2100, km: 5 });
+    expect(w[10]).toMatchObject({ sessions: 1, seconds: 3600, km: 0 });
+  });
+
+  it('ignores sessions that are still to come', () => {
+    expect(weeklyTotals([sess('f', at(11, 25))], NOW, 4)[3].sessions).toBe(0);
+  });
+});
+
+describe('activityMix', () => {
+  it('groups by what was done and ranks by how often', () => {
+    const mix = activityMix([
+      sess('a', at(11, 1)),
+      sess('b', at(11, 2)),
+      sess('c', at(11, 3)),
+      run('r1', at(11, 4), 1500, 5),
+      run('r2', at(11, 5), 1800, 6),
+      surf('s', at(11, 6), 5400),
+    ]);
+    expect(mix.map((m) => [m.name, m.count])).toEqual([
+      ['Full Body A', 3],
+      ['Run', 2],
+      ['Surfing', 1],
+    ]);
+    expect(mix[1]).toMatchObject({ kind: 'run', seconds: 3300, km: 11 });
+    expect(mix[2].kind).toBe('activity');
+    expect(mix[0].kind).toBe('workout');
+  });
+
+  it('breaks ties by time, and is empty with no sessions', () => {
+    const mix = activityMix([surf('s', at(11, 6), 5400), run('r', at(11, 4), 600)]);
+    expect(mix.map((m) => m.name)).toEqual(['Surfing', 'Run']);
+    expect(activityMix([])).toEqual([]);
+  });
+});
+
+describe('records', () => {
+  it('is empty when there is nothing to show', () => {
+    expect(records([])).toEqual({ totalKm: 0, totalSeconds: 0 });
+  });
+
+  it('finds the longest run, best pace, longest session and busiest week', () => {
+    const r = records([
+      run('r1', at(11, 2), 1500, 5), // 5:00 /km
+      run('r2', at(11, 9), 3000, 8), // 6:15 /km
+      run('r3', at(11, 10), 300, 0.5), // too short to count for pace
+      surf('s', at(11, 3), 7200),
+      sess('a', at(11, 16)),
+      sess('b', at(11, 17)),
+      sess('c', at(11, 18)),
+    ]);
+    expect(r.longestRun).toMatchObject({ km: 8, at: at(11, 9) });
+    expect(r.bestPace).toMatchObject({ secPerKm: 300, km: 5, at: at(11, 2) });
+    expect(r.longestSession).toMatchObject({ seconds: 7200, name: 'Surfing', at: at(11, 3) });
+    expect(r.busiestWeek).toEqual({ start: '2026-11-16', sessions: 3 });
+    expect(r.totalKm).toBe(13.5);
+    expect(r.totalSeconds).toBe(1500 + 3000 + 300 + 7200 + 1800);
+  });
+
+  it('leaves out records that have no data', () => {
+    const r = records([sess('a', at(11, 16))]);
+    expect(r.longestRun).toBeUndefined();
+    expect(r.bestPace).toBeUndefined();
+    expect(r.longestSession).toMatchObject({ seconds: 600 });
   });
 });

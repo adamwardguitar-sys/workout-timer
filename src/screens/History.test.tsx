@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { History } from './History';
-import { loadHistory, makeManualRun, saveHistory, type Session } from '../store/history';
+import { loadHistory, makeActivity, makeManualRun, saveHistory, type Session } from '../store/history';
 import { saveSettings, DEFAULT_SETTINGS } from '../store/settings';
 
 const at = (m: number, d: number, h = 9) => new Date(2026, m - 1, d, h, 0).getTime();
@@ -400,5 +400,66 @@ describe('History add an activity on a day', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(loadHistory().find((x) => x.manual)).toMatchObject({ workoutId: 'run', distanceKm: 6 });
     expect(within(grid()).getByRole('button', { name: /^Thu 19 Nov: 2 sessions/ })).toHaveAttribute('data-kind', 'mixed');
+  });
+});
+
+describe('History analytics', () => {
+  const runKm = (id: string, t: number, minutes: number, km: number) => ({
+    ...makeManualRun(t),
+    id,
+    durationSec: minutes * 60,
+    distanceKm: km,
+  });
+
+  it('shows nothing extra until there is a session', () => {
+    setup([]);
+    expect(screen.queryByRole('heading', { name: 'Last 12 weeks' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Records' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'What you do' })).not.toBeInTheDocument();
+  });
+
+  it('draws the weekly chart for the last 12 weeks', () => {
+    setup([sess('a', at(11, 19, 8)), runKm('r', at(11, 12, 7), 25, 5)]);
+    expect(screen.getByRole('heading', { name: 'Last 12 weeks' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Week of 16 Nov: 1 session/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Week of 9 Nov: 1 session, 25 min, 5 km/ })).toBeInTheDocument();
+  });
+
+  it('ranks what you do and shows time and distance', () => {
+    setup([
+      sess('a', at(11, 19, 8)),
+      sess('b', at(11, 18, 8)),
+      runKm('r', at(11, 12, 7), 25, 5),
+      { ...makeActivity('Surfing', at(11, 10, 12)), durationSec: 5400 },
+    ]);
+    const mix = within(screen.getByRole('list', { name: 'What you do' }));
+    const rows = mix.getAllByRole('listitem');
+    expect(rows.map((r) => r.querySelector('.mix-name')?.textContent)).toEqual(['Full Body A', 'Surfing', 'Run']);
+    expect(rows[2].textContent).toMatch(/5 km/);
+    expect(rows[1].textContent).toMatch(/1 h 30 min/);
+  });
+
+  it('shows records for runs, pace and the busiest week', () => {
+    setup([
+      runKm('r1', at(11, 2, 7), 25, 5),
+      runKm('r2', at(11, 9, 7), 50, 8),
+      sess('a', at(11, 16, 8)),
+      sess('b', at(11, 17, 8)),
+      sess('c', at(11, 18, 8)),
+    ]);
+    const rec = within(screen.getByRole('list', { name: 'Records' }));
+    const text = (label: string) => rec.getByText(label).closest('li')!.textContent;
+    expect(text('Longest run')).toMatch(/8 km/);
+    expect(text('Best pace')).toMatch(/5:00 \/km/);
+    expect(text('Busiest week')).toMatch(/3 sessions/);
+    expect(text('Total distance')).toMatch(/13 km/);
+  });
+
+  it('leaves out run records when there are no runs', () => {
+    setup([sess('a', at(11, 19, 8))]);
+    const rec = within(screen.getByRole('list', { name: 'Records' }));
+    expect(rec.queryByText('Longest run')).not.toBeInTheDocument();
+    expect(rec.queryByText('Total distance')).not.toBeInTheDocument();
+    expect(rec.getByText('Longest session')).toBeInTheDocument();
   });
 });
