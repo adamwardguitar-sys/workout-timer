@@ -281,6 +281,18 @@ export function makeActivityDays(
   return out;
 }
 
+/** Removes some sessions and adds others in one write (used while an entry is being adjusted). */
+export function replaceSessions(
+  removeIds: string[],
+  add: Session[],
+  storage: Storage | undefined = defaultStorage(),
+): Session[] {
+  const drop = new Set(removeIds);
+  const next = [...loadHistory(storage).filter((s) => !drop.has(s.id)), ...add];
+  saveHistory(next, storage);
+  return next;
+}
+
 export function removeSession(id: string, storage: Storage | undefined = defaultStorage()): Session[] {
   const next = loadHistory(storage).filter((s) => s.id !== id);
   saveHistory(next, storage);

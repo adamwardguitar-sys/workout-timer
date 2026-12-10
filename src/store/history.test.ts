@@ -9,6 +9,7 @@ import {
   makeManualRun,
   paceSecPerKm,
   removeSession,
+  replaceSessions,
   sessionKind,
   setDetails,
   saveHistory,
@@ -279,5 +280,25 @@ describe('activities', () => {
     expect(paceSecPerKm({ durationSec: 0, distanceKm: 5 })).toBeUndefined();
     expect(paceSecPerKm({ durationSec: 1500 })).toBeUndefined();
     expect(paceSecPerKm({ durationSec: 1500, distanceKm: 0 })).toBeUndefined();
+  });
+});
+
+describe('replaceSessions', () => {
+  it('swaps some sessions for new ones in one go', () => {
+    const st = memStorage();
+    const a = makeActivity('Surfing', 1_000);
+    const keep = makeActivity('Yoga', 2_000);
+    saveHistory([a, keep], st);
+    const b = makeActivity('Walk', 3_000);
+    const next = replaceSessions([a.id], [b], st);
+    expect(next.map((s) => s.id).sort()).toEqual([keep.id, b.id].sort());
+    expect(loadHistory(st)).toEqual(next);
+  });
+
+  it('with nothing to add it just removes', () => {
+    const st = memStorage();
+    const a = makeActivity('Surfing', 1_000);
+    saveHistory([a], st);
+    expect(replaceSessions([a.id], [], st)).toEqual([]);
   });
 });

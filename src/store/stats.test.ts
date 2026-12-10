@@ -1,4 +1,4 @@
-import { activityGrid, activityMix, exerciseProgress, groupByDay, lastWeights, records, thisWeek, weeklyTotals, workoutStats } from './stats';
+import { activityGrid, activityMix, exerciseProgress, groupByDay, lastWeights, records, shiftWeek, thisWeek, weekStartKey, weekSummary, weeklyTotals, workoutStats } from './stats';
 import type { Session } from './history';
 
 // Local-time dates so the tests do not depend on the machine's timezone.
@@ -146,7 +146,7 @@ describe('weeklyTotals', () => {
     expect(w[11].start).toBe('2026-11-16');
     expect(w[10].start).toBe('2026-11-09');
     expect(w[0].start).toBe('2026-08-31');
-    expect(w.every((x) => x.sessions === 0 && x.seconds === 0 && x.km === 0)).toBe(true);
+    expect(w.every((x) => x.sessions === 0 && x.seconds === 0 && x.runKm === 0)).toBe(true);
   });
 
   it('adds up sessions, active seconds and kilometres per week (Monday to Sunday)', () => {
@@ -160,8 +160,8 @@ describe('weeklyTotals', () => {
       NOW,
       12,
     );
-    expect(w[11]).toMatchObject({ sessions: 2, seconds: 2100, km: 5 });
-    expect(w[10]).toMatchObject({ sessions: 1, seconds: 3600, km: 0 });
+    expect(w[11]).toMatchObject({ sessions: 2, seconds: 2100, runKm: 5 });
+    expect(w[10]).toMatchObject({ sessions: 1, seconds: 3600, runKm: 0 });
   });
 
   it('ignores sessions that are still to come', () => {
@@ -198,7 +198,7 @@ describe('activityMix', () => {
 
 describe('records', () => {
   it('is empty when there is nothing to show', () => {
-    expect(records([])).toEqual({ totalKm: 0, totalSeconds: 0 });
+    expect(records([])).toEqual({ totalRunKm: 0, totalSeconds: 0, totalSessions: 0 });
   });
 
   it('finds the longest run, best pace, longest session and busiest week', () => {
@@ -215,7 +215,8 @@ describe('records', () => {
     expect(r.bestPace).toMatchObject({ secPerKm: 300, km: 5, at: at(11, 2) });
     expect(r.longestSession).toMatchObject({ seconds: 7200, name: 'Surfing', at: at(11, 3) });
     expect(r.busiestWeek).toEqual({ start: '2026-11-16', sessions: 3 });
-    expect(r.totalKm).toBe(13.5);
+    expect(r.totalRunKm).toBe(13.5);
+    expect(r.totalSessions).toBe(7);
     expect(r.totalSeconds).toBe(1500 + 3000 + 300 + 7200 + 1800);
   });
 
@@ -224,5 +225,46 @@ describe('records', () => {
     expect(r.longestRun).toBeUndefined();
     expect(r.bestPace).toBeUndefined();
     expect(r.longestSession).toMatchObject({ seconds: 600 });
+  });
+});
+
+describe('week helpers', () => {
+  it('weekStartKey gives the Monday of any day, and shiftWeek moves by whole weeks', () => {
+    expect(weekStartKey(at(11, 20))).toBe('2026-11-16');
+    expect(weekStartKey(at(11, 22, 23))).toBe('2026-11-16'); // Sunday night is still that week
+    expect(weekStartKey(at(11, 23, 0))).toBe('2026-11-23');
+    expect(shiftWeek('2026-11-16', -1)).toBe('2026-11-09');
+    expect(shiftWeek('2026-11-16', 2)).toBe('2026-11-30');
+    expect(shiftWeek('2026-03-02', -1)).toBe('2026-02-23');
+  });
+});
+
+describe('weekSummary', () => {
+  const list = [
+    sess('a', at(11, 16), 600),
+    run('r1', at(11, 18, 7), 1500, 5),
+    run('r2', at(11, 20, 7), 1800, 6.5),
+    surf('s', at(11, 20, 15), 3600),
+    surf('old', at(11, 10), 3600),
+  ];
+
+  it('totals one week: sessions, active days, time and km run', () => {
+    const w = weekSummary(list, '2026-11-16', NOW);
+    expect(w).toMatchObject({ start: '2026-11-16', end: '2026-11-22', sessions: 4, activeDays: 3, seconds: 600 + 1500 + 1800 + 3600, runKm: 11.5, runs: 2 });
+    expect(w.days).toHaveLength(7);
+    expect(w.days[0]).toMatchObject({ date: '2026-11-16', count: 1 });
+    expect(w.days[6]).toMatchObject({ date: '2026-11-22', count: 0, future: true });
+  });
+
+  it('only counts distance covered on runs as km run', () => {
+    const cycle: Session = { ...surf('c', at(11, 17), 3600), distanceKm: 30 };
+    expect(weekSummary([cycle], '2026-11-16', NOW).runKm).toBe(0);
+  });
+
+  it('a past week has no days still to come, and an empty week is all zeros', () => {
+    const w = weekSummary(list, '2026-11-09', NOW);
+    expect(w).toMatchObject({ sessions: 1, activeDays: 1, runKm: 0 });
+    expect(w.days.some((d) => d.future)).toBe(false);
+    expect(weekSummary([], '2026-11-02', NOW)).toMatchObject({ sessions: 0, activeDays: 0, seconds: 0, runKm: 0, runs: 0 });
   });
 });

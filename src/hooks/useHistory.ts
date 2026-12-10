@@ -5,6 +5,7 @@ import {
   importSessions,
   loadHistory,
   removeSession,
+  replaceSessions,
   setDetails,
   setNote,
   setWeights,
@@ -18,6 +19,7 @@ export interface HistoryApi {
   sessions: Session[];
   add(s: Session): void;
   addMany(list: Session[]): void;
+  replace(removeIds: string[], add: Session[]): void;
   note(id: string, text: string): void;
   remove(id: string): void;
   details(id: string, d: SessionDetails): void;
@@ -36,6 +38,7 @@ export function useHistory(): HistoryApi {
   }, []);
   const add = useCallback((s: Session) => setSessions(addSession(s)), []);
   const addMany = useCallback((list: Session[]) => setSessions(importSessions(list).sessions), []);
+  const replace = useCallback((ids: string[], add: Session[]) => setSessions(replaceSessions(ids, add)), []);
   const note = useCallback((id: string, text: string) => setSessions(setNote(id, text)), []);
   const remove = useCallback((id: string) => setSessions(removeSession(id)), []);
   const details = useCallback((id: string, d: SessionDetails) => setSessions(setDetails(id, d)), []);
@@ -43,5 +46,5 @@ export function useHistory(): HistoryApi {
     (id: string, list: ExerciseWeight[], unit: WeightUnit) => setSessions(setWeights(id, list, unit)),
     [],
   );
-  return { sessions, add, addMany, note, remove, details, weights };
+  return { sessions, add, addMany, replace, note, remove, details, weights };
 }

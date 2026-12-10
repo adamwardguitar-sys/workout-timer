@@ -93,6 +93,15 @@ Runs are **orange** (`--run: #ff9f43`) and use the running-figure icon: the Log 
 - **Custom activities.** Any past or current day in History's 4-week grid is tappable. A selected day offers **Add activity**: name (suggestions: Surfing, Walk, Cycling, Swimming, Hiking, Yoga, Sport, plus names used before), minutes, km, **Days** (the same activity for that many consecutive days from the tapped day, at most 31, days still to come skipped) and a note. Entries are `manual` sessions with `workoutId: 'activity:<slug>'`, stamped at midday (today: now). Naming one Run or Running makes it a normal orange run. `sessionKind` is `workout` (timer), `run` or `activity`. Activities are violet in the grid and week strip.
 - **Analytics** (History, shown once there is a session): a **Last 12 weeks** bar chart with a Time / Sessions / Distance switch (single hue, hairline grid, latest bar labelled, tooltip on hover and keyboard focus with the value first, a table under Show data); **What you do**, a ranked bar list of workouts, runs and activities with count, time and km; **Records**: longest run, best pace (runs of 1 km or more), longest session, busiest week, total distance and total time (those with no data are left out).
 
+## Revision 13 (2026-12-10): week-by-week review and one-tap logging
+
+Goal: track workouts properly so you can reflect week on week, with as little input as possible.
+
+- **Log sheet.** Tapping a day (History week card) or **Other** (home, for today) opens a sheet for that date. The activities are one-tap buttons (Run, Walk, Cycling, Swimming, Hiking, Surfing, Yoga, Sport, names you typed before, and Other for a new name). A tap saves the entry at once. Minutes, km (only for distance activities) and Days (consecutive days from that date, max 31, days to come skipped) are optional and rewrite the same entry as you type; Undo removes it, Done closes. Replaces the earlier Add activity form and the 4-week grid.
+- **Km run.** Weekly totals count only distance on runs (`sessionKind === 'run'`); other activities keep their own distance in the activity list but never add to km run. Home shows "N km this week" beside Log run; the chart's third measure is Run km.
+- **History is a week.** A week card (Monday to Sunday, ‹ › between weeks, back to the first week with a session) shows seven tappable day cells (teal workout, orange run, violet activity, ring when mixed), and sessions, active time and km run for the week, each with **last week's figure** underneath (plain data, no good/bad colouring, no streaks). Only that week's sessions are listed. The 12-week chart's bars are buttons that jump to a week. Records add Sessions and Run distance (runs only).
+- Data layer: `ACTIVITY_TYPES`, `hasDistance`, `recentActivityNames`, `replaceSessions`, `weekSummary`, `weekStartKey`, `shiftWeek`; `weeklyTotals.runKm` and `records.totalRunKm`.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

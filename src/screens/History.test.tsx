@@ -32,12 +32,23 @@ const setup = (list: Session[] = []) => {
 };
 
 describe('History empty', () => {
-  it('shows empty tiles and no instruction text', () => {
+  it('shows an empty week card and no instruction text', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument();
     expect(screen.queryByText(/No sessions yet/)).not.toBeInTheDocument();
     expect(screen.queryByText(/show up here/)).not.toBeInTheDocument();
-    expect(screen.getByTestId('tile-week')).toHaveTextContent('0');
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument();
+    expect(screen.getByTestId('stat-sessions')).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled();
+    expect(screen.queryByRole('heading', { name: 'Last 12 weeks' })).not.toBeInTheDocument();
+  });
+
+  it('you can still log something on a day', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Thu 19 Nov: no sessions' }));
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(loadHistory()).toHaveLength(1);
   });
 });
 
@@ -49,24 +60,22 @@ describe('History with sessions', () => {
     sess('d', at(11, 10, 8)),
   ];
 
-  it('shows this week, the last four weeks and the total (no streak to chase)', () => {
+  it('shows the week at a glance: sessions, active time and km run (no streak to chase)', () => {
     setup(list);
-    expect(screen.getByTestId('tile-week')).toHaveTextContent('3');
-    expect(screen.getByTestId('tile-week')).toHaveTextContent('45 min');
-    expect(screen.getByTestId('tile-month')).toHaveTextContent('4');
-    expect(screen.getByTestId('tile-month')).toHaveTextContent('1.0 per week');
-    expect(screen.getByTestId('tile-total')).toHaveTextContent('4');
+    expect(screen.getByTestId('stat-sessions')).toHaveTextContent('3');
+    expect(screen.getByTestId('stat-time')).toHaveTextContent('45 min');
+    expect(screen.getByTestId('stat-km')).toHaveTextContent('0');
     expect(screen.queryByTestId('tile-streak')).not.toBeInTheDocument();
   });
 
-  it('draws a 4-week grid with an accessible label per day', () => {
+  it('draws the week as seven tappable days with an accessible label each', () => {
     setup(list);
-    const grid = screen.getByLabelText('Last 4 weeks');
-    expect(within(grid).getAllByRole('button')).toHaveLength(28);
-    expect(within(grid).getByRole('button', { name: 'Fri 20 Nov: 1 session, 15 min' })).toBeEnabled();
-    expect(within(grid).getByRole('button', { name: 'Thu 19 Nov: 1 session, 10 min' })).toBeEnabled();
-    expect(within(grid).getByRole('button', { name: 'Wed 11 Nov: no sessions' })).toBeEnabled();
-    expect(within(grid).getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
+    const week = screen.getByLabelText('This week days');
+    expect(within(week).getAllByRole('button')).toHaveLength(7);
+    expect(within(week).getByRole('button', { name: 'Fri 20 Nov: 1 session, 15 min' })).toBeEnabled();
+    expect(within(week).getByRole('button', { name: 'Thu 19 Nov: 1 session, 10 min' })).toBeEnabled();
+    expect(within(week).getByRole('button', { name: 'Mon 16 Nov: no sessions' })).toBeEnabled();
+    expect(within(week).getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
   });
 
   it('lists sessions by day, newest first, marking early finishes and showing notes', () => {
@@ -74,7 +83,7 @@ describe('History with sessions', () => {
     expect(screen.getByText('Today · Fri 20 Nov')).toBeInTheDocument();
     expect(screen.getByText('Yesterday · Thu 19 Nov')).toBeInTheDocument();
     const items = screen.getAllByRole('article');
-    expect(items).toHaveLength(4);
+    expect(items).toHaveLength(3);
     expect(within(items[2]).getByText('Kettle')).toBeInTheDocument();
     expect(within(items[2]).getByText('Ended early')).toBeInTheDocument();
     expect(within(items[2]).getByText('felt heavy')).toBeInTheDocument();
@@ -107,21 +116,92 @@ describe('History with sessions', () => {
     const { user } = setup(list);
     const del = () => within(screen.getAllByRole('article')[0]).getByRole('button', { name: 'Delete session' });
     await user.click(del());
-    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(screen.getAllByRole('article')).toHaveLength(3);
     await user.click(del());
     expect(confirm).toHaveBeenCalledTimes(2);
-    expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(loadHistory().map((s) => s.id)).not.toContain('a');
   });
 
-  it('tapping a day shows just that day, and Show all brings everything back', async () => {
+  it('the week card compares with last week', () => {
+    setup(list);
+    expect(screen.getByTestId('stat-sessions')).toHaveTextContent('Last week 1');
+    expect(screen.getByTestId('stat-time')).toHaveTextContent('Last week 10 min');
+  });
+});
+
+describe('History week navigation', () => {
+  const list = [
+    sess('a', at(11, 20, 8), { durationSec: 900 }),
+    sess('b', at(11, 19, 8), { durationSec: 600 }),
+    sess('d', at(11, 10, 8), { workoutName: 'Kettle' }),
+  ];
+
+  it('steps back to last week and forward again, listing only that week', async () => {
     const { user } = setup(list);
-    await user.click(screen.getByRole('button', { name: 'Thu 19 Nov: 1 session, 10 min' }));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Previous week' }));
+    expect(screen.getByRole('heading', { name: 'Last week' })).toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByText('Yesterday · Thu 19 Nov')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Thu 19 Nov: 1 session, 10 min' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: 'Show all' }));
-    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(screen.getByText('Kettle')).toBeInTheDocument();
+    expect(screen.getByTestId('stat-sessions')).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next week' }));
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled();
+  });
+
+  it('older weeks are named by their Monday and show the dates they cover', async () => {
+    const { user } = setup([sess('old', at(10, 28, 8))]);
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Previous week' }));
+    expect(screen.getByRole('heading', { name: 'Week of 26 Oct' })).toBeInTheDocument();
+    expect(screen.getByText('26 Oct – 1 Nov')).toBeInTheDocument();
+  });
+
+  it('picking a bar in the 12-week chart jumps to that week', async () => {
+    const { user } = setup(list);
+    await user.click(screen.getByRole('button', { name: /^Week of 9 Nov/ }));
+    expect(screen.getByRole('heading', { name: 'Last week' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Week of 9 Nov/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('History log a day', () => {
+  it('tapping a day opens the sheet for it, and what you pick shows up straight away', async () => {
+    const { user } = setup([sess('a', at(11, 20, 8))]);
+    await user.click(screen.getByRole('button', { name: 'Wed 18 Nov: no sessions' }));
+    expect(screen.getByRole('dialog', { name: /Wed 18 Nov/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Surfing' }));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(within(screen.getAllByRole('article')[1]).getByText('Surfing')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Wed 18 Nov: 1 session/ })).toHaveAttribute('data-kind', 'activity');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a day that already has sessions can take another; a run counts towards km run this week', async () => {
+    const { user } = setup([sess('a', at(11, 19, 8))]);
+    await user.click(screen.getByRole('button', { name: /^Thu 19 Nov: 1 session/ }));
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await user.type(screen.getByLabelText('Kilometres'), '6.5');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('button', { name: /^Thu 19 Nov: 2 sessions/ })).toHaveAttribute('data-kind', 'mixed');
+    expect(screen.getByTestId('stat-km')).toHaveTextContent('6.5');
+  });
+
+  it('upcoming days cannot be logged', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
+  });
+
+  it('days to come inside a multi-day entry are skipped', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Thu 19 Nov: no sessions' }));
+    await user.click(screen.getByRole('button', { name: 'Surfing' }));
+    const days = screen.getByLabelText('Days');
+    await user.clear(days);
+    await user.type(days, '7');
+    expect(loadHistory().map((x) => new Date(x.startedAt).getDate()).sort()).toEqual([19, 20]);
   });
 });
 
@@ -140,7 +220,7 @@ describe('History weights', () => {
     const byName = (id: string) => items[wlist.map((x) => x.id).sort((a, b) => 0).indexOf(id)];
     void byName;
     expect(screen.getByText('Goblet Squat 16 kg · Bicep Curls 8 kg')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Edit weights' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Edit weights' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Add weights' })).toHaveLength(1);
   });
 
@@ -221,7 +301,7 @@ describe('History expandable rows use an icon, not words', () => {
   });
 });
 
-describe('History activity grid shows every logged day', () => {
+describe('History week days show every logged day', () => {
   it('a day with only a run that has no time yet is still lit', () => {
     saveHistory([{ ...makeManualRun(at(11, 20, 7)), id: 'r1' }]);
     render(<History now={NOW} />);
@@ -232,7 +312,7 @@ describe('History activity grid shows every logged day', () => {
 });
 
 describe('History marks runs in orange', () => {
-  it('grid cells are tagged run, workout or mixed', () => {
+  it('days are tagged run, workout, activity or mixed', () => {
     saveHistory([
       { ...makeManualRun(at(11, 20, 7)), id: 'r1' }, // today: run only
       sess('w', at(11, 19, 8)), // yesterday: workout only
@@ -270,11 +350,10 @@ describe('History manual runs', () => {
     expect(within(card).queryByRole('button', { name: 'Add weights' })).not.toBeInTheDocument();
   });
 
-  it('counts towards the week and total', () => {
+  it('counts towards the week', () => {
     saveHistory([runAt('r1', at(11, 20, 7)), runAt('r2', at(11, 18, 7))]);
     render(<History now={NOW} />);
-    expect(screen.getByTestId('tile-week')).toHaveTextContent('2');
-    expect(screen.getByTestId('tile-total')).toHaveTextContent('2');
+    expect(screen.getByTestId('stat-sessions')).toHaveTextContent('2');
   });
 
   it('adds how long it took, in minutes, and shows it', async () => {
@@ -288,7 +367,7 @@ describe('History manual runs', () => {
     expect(loadHistory()[0].durationSec).toBe(32 * 60);
     expect(card().textContent).toMatch(/32 min/);
     expect(within(card()).getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
-    expect(screen.getByTestId('tile-week')).toHaveTextContent('32 min');
+    expect(screen.getByTestId('stat-time')).toHaveTextContent('32 min');
   });
 
   it('adds the distance with the time, and shows distance and pace', async () => {
@@ -331,78 +410,6 @@ describe('History manual runs', () => {
   });
 });
 
-describe('History add an activity on a day', () => {
-  const grid = () => screen.getByLabelText('Last 4 weeks');
-  const fill = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-    await user.type(screen.getByLabelText('Activity'), name);
-  };
-
-  it('tapping an empty past day offers Add activity; an upcoming day stays disabled', async () => {
-    const user = userEvent.setup();
-    setup([]);
-    expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument();
-    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
-    expect(screen.getByRole('button', { name: 'Add activity' })).toBeInTheDocument();
-    expect(within(grid()).getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
-  });
-
-  it('adds a named activity to the tapped day with time, km and a note', async () => {
-    const user = userEvent.setup();
-    setup([]);
-    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
-    await user.click(screen.getByRole('button', { name: 'Add activity' }));
-    await fill(user, 'Surfing');
-    await user.type(screen.getByLabelText('Minutes'), '90');
-    await user.type(screen.getByLabelText('Note'), 'Good swell');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    const [a] = loadHistory();
-    expect(a).toMatchObject({ workoutName: 'Surfing', durationSec: 5400, note: 'Good swell', manual: true });
-    expect(new Date(a.startedAt).getDate()).toBe(11);
-    expect(within(grid()).getByRole('button', { name: /^Wed 11 Nov: 1 session/ })).toHaveAttribute('data-kind', 'activity');
-    expect(screen.getAllByRole('article')[0].textContent).toMatch(/Surfing/);
-  });
-
-  it('adds the same activity for several days from the tapped day, skipping days to come', async () => {
-    const user = userEvent.setup();
-    setup([]);
-    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
-    await user.click(screen.getByRole('button', { name: 'Add activity' }));
-    await fill(user, 'Surfing');
-    const days = screen.getByLabelText('Days');
-    await user.clear(days);
-    await user.type(days, '7');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(loadHistory().map((x) => new Date(x.startedAt).getDate()).sort((a, b) => a - b)).toEqual([11, 12, 13, 14, 15, 16, 17]);
-    for (const d of ['Wed 11', 'Tue 17']) {
-      expect(within(grid()).getByRole('button', { name: new RegExp(`^${d} Nov: 1 session`) })).toHaveAttribute('data-kind', 'activity');
-    }
-  });
-
-  it('cannot save without a name, and Cancel adds nothing', async () => {
-    const user = userEvent.setup();
-    setup([]);
-    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
-    await user.click(screen.getByRole('button', { name: 'Add activity' }));
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    await fill(user, 'Yoga');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(loadHistory()).toEqual([]);
-    expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument();
-  });
-
-  it('is also offered on a day that already has sessions, and calling it Run makes an orange run', async () => {
-    const user = userEvent.setup();
-    setup([sess('a', at(11, 19, 8))]);
-    await user.click(within(grid()).getByRole('button', { name: /^Thu 19 Nov/ }));
-    await user.click(screen.getByRole('button', { name: 'Add activity' }));
-    await fill(user, 'Run');
-    await user.type(screen.getByLabelText('Kilometres'), '6');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(loadHistory().find((x) => x.manual)).toMatchObject({ workoutId: 'run', distanceKm: 6 });
-    expect(within(grid()).getByRole('button', { name: /^Thu 19 Nov: 2 sessions/ })).toHaveAttribute('data-kind', 'mixed');
-  });
-});
-
 describe('History analytics', () => {
   const runKm = (id: string, t: number, minutes: number, km: number) => ({
     ...makeManualRun(t),
@@ -421,8 +428,8 @@ describe('History analytics', () => {
   it('draws the weekly chart for the last 12 weeks', () => {
     setup([sess('a', at(11, 19, 8)), runKm('r', at(11, 12, 7), 25, 5)]);
     expect(screen.getByRole('heading', { name: 'Last 12 weeks' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /^Week of 16 Nov: 1 session/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /^Week of 9 Nov: 1 session, 25 min, 5 km/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Week of 16 Nov: 1 session/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Week of 9 Nov: 1 session, 25 min, 5 km run/ })).toBeInTheDocument();
   });
 
   it('ranks what you do and shows time and distance', () => {
@@ -452,14 +459,14 @@ describe('History analytics', () => {
     expect(text('Longest run')).toMatch(/8 km/);
     expect(text('Best pace')).toMatch(/5:00 \/km/);
     expect(text('Busiest week')).toMatch(/3 sessions/);
-    expect(text('Total distance')).toMatch(/13 km/);
+    expect(text('Run distance')).toMatch(/13 km/);
   });
 
   it('leaves out run records when there are no runs', () => {
     setup([sess('a', at(11, 19, 8))]);
     const rec = within(screen.getByRole('list', { name: 'Records' }));
     expect(rec.queryByText('Longest run')).not.toBeInTheDocument();
-    expect(rec.queryByText('Total distance')).not.toBeInTheDocument();
+    expect(rec.queryByText('Run distance')).not.toBeInTheDocument();
     expect(rec.getByText('Longest session')).toBeInTheDocument();
   });
 });

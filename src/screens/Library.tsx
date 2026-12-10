@@ -16,6 +16,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Icon, MODE_ICONS } from '../components/Icon';
+import { LogSheet } from '../components/LogSheet';
 import { NumberField } from '../components/NumberField';
 import { useHistory } from '../hooks/useHistory';
 import { useLibrary } from '../hooks/useLibrary';
@@ -27,7 +28,7 @@ import type { Navigate } from '../route';
 import { loadActiveRun } from '../store/activeRun';
 import { makeManualRun } from '../store/history';
 import { clearCorrupt, listCorrupt } from '../store/library';
-import { activityGrid, dayKey, workoutStats } from '../store/stats';
+import { activityGrid, dayKey, weekStartKey, weekSummary, workoutStats } from '../store/stats';
 import { saveTextFile } from '../util/download';
 
 const MAIN_MODES: Mode[] = ['interval', 'flow'];
@@ -138,6 +139,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
   const sessions = hist.sessions;
   const [loggedRun, setLoggedRun] = useState<string | null>(null);
   const [runKm, setRunKm] = useState<number | undefined>(undefined);
+  const [logging, setLogging] = useState(false);
   const lastLog = useRef(0);
   useEffect(() => {
     if (!loggedRun) return;
@@ -148,6 +150,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
   const now = Date.now();
   const weekCells = activityGrid(sessions, now, 1);
   const todayKey = dayKey(now);
+  const weekKm = weekSummary(sessions, weekStartKey(now), now).runKm;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -251,6 +254,10 @@ export function Library({ navigate }: { navigate: Navigate }) {
           <Icon name="run" size={20} />
           Log run
         </button>
+        <button className="btn ghost" onClick={() => setLogging(true)}>
+          Other
+        </button>
+        {weekKm > 0 && <span className="week-km">{Math.round(weekKm * 100) / 100} km this week</span>}
         {loggedRun && (
           <div className="log-status" role="status">
             <span>Run logged</span>
@@ -272,6 +279,8 @@ export function Library({ navigate }: { navigate: Navigate }) {
           </div>
         )}
       </div>
+
+      {logging && <LogSheet day={todayKey} now={now} history={hist} onClose={() => setLogging(false)} />}
 
       {savedRun ? (
         <section className="hero hero-resume" aria-label="Up next">

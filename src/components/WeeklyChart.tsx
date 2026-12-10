@@ -3,7 +3,7 @@ import { formatDistance, formatDuration, shortDate } from '../model/format';
 import type { WeekTotal } from '../store/stats';
 import { niceScale } from './WeightChart';
 
-type Metric = 'time' | 'sessions' | 'distance';
+type Metric = 'time' | 'sessions' | 'km';
 
 const W = 320;
 const H = 160;
@@ -22,25 +22,29 @@ const startMs = (key: string) => {
 function describe(w: WeekTotal): string {
   const parts = [plural(w.sessions, 'session')];
   if (w.seconds > 0) parts.push(formatDuration(w.seconds));
-  if (w.km > 0) parts.push(formatDistance(w.km));
+  if (w.runKm > 0) parts.push(`${formatDistance(w.runKm)} run`);
   return parts.join(', ');
 }
 
 interface Props {
   weeks: WeekTotal[];
+  /** Makes each week a button; called with the Monday of the week. */
+  onSelect?: (start: string) => void;
+  /** The week to mark as chosen. */
+  selected?: string;
 }
 
 /**
  * Weekly totals as bars: one series, one hue, hairline grid, only the latest bar labelled, a tooltip
  * on hover and focus (value first), and a table of every week for anyone who prefers numbers.
  */
-export function WeeklyChart({ weeks }: Props) {
+export function WeeklyChart({ weeks, onSelect, selected }: Props) {
   const [metric, setMetric] = useState<Metric>('time');
   const [active, setActive] = useState<number | null>(null);
-  const hasKm = weeks.some((w) => w.km > 0);
-  const shown: Metric = metric === 'distance' && !hasKm ? 'time' : metric;
+  const hasKm = weeks.some((w) => w.runKm > 0);
+  const shown: Metric = metric === 'km' && !hasKm ? 'time' : metric;
 
-  const raw = weeks.map((w) => (shown === 'time' ? w.seconds / 60 : shown === 'sessions' ? w.sessions : w.km));
+  const raw = weeks.map((w) => (shown === 'time' ? w.seconds / 60 : shown === 'sessions' ? w.sessions : w.runKm));
   const hours = shown === 'time' && Math.max(0, ...raw) >= 180;
   const values = hours ? raw.map((v) => v / 60) : raw;
   const unit = shown === 'time' ? (hours ? 'h' : 'min') : shown === 'sessions' ? '' : 'km';
@@ -54,7 +58,7 @@ export function WeeklyChart({ weeks }: Props) {
   const xOf = (i: number) => PAD.l + slot * i + (slot - barW) / 2;
 
   const valueText = (w: WeekTotal) =>
-    shown === 'time' ? formatDuration(w.seconds) : shown === 'sessions' ? plural(w.sessions, 'session') : formatDistance(w.km);
+    shown === 'time' ? formatDuration(w.seconds) : shown === 'sessions' ? plural(w.sessions, 'session') : formatDistance(w.runKm);
 
   const tip = active !== null ? weeks[active] : null;
   const tipPct = active !== null ? ((xOf(active) + barW / 2) / W) * 100 : 0;
@@ -64,11 +68,11 @@ export function WeeklyChart({ weeks }: Props) {
   const choices: { id: Metric; label: string }[] = [
     { id: 'time', label: 'Time' },
     { id: 'sessions', label: 'Sessions' },
-    ...(hasKm ? [{ id: 'distance' as Metric, label: 'Distance' }] : []),
+    ...(hasKm ? [{ id: 'km' as Metric, label: 'Run km' }] : []),
   ];
 
   return (
-    <figure className="chart weekly">
+    <figure className={`chart weekly${selected ? " picking" : ""}`}>
       <div className="segmented" role="group" aria-label="Measure">
         {choices.map((c) => (
           <button key={c.id} className="seg" aria-pressed={shown === c.id} onClick={() => setMetric(c.id)}>
@@ -96,7 +100,7 @@ export function WeeklyChart({ weeks }: Props) {
               <g key={w.start}>
                 {h > 0 && (
                   <path
-                    className={`bar${active === i ? ' active' : ''}`}
+                    className={`bar${active === i ? ' active' : ''}${selected === w.start ? ' selected' : ''}`}
                     d={`M${x} ${base} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + barW - r} Q${x + barW} ${y} ${x + barW} ${y + r} V${base} Z`}
                   />
                 )}
@@ -107,8 +111,20 @@ export function WeeklyChart({ weeks }: Props) {
                   width={slot}
                   height={PLOT_H}
                   tabIndex={0}
-                  role="img"
+                  role={onSelect ? 'button' : 'img'}
+                  aria-pressed={onSelect ? selected === w.start : undefined}
                   aria-label={`Week of ${shortDate(startMs(w.start))}: ${describe(w)}`}
+                  onClick={onSelect ? () => onSelect(w.start) : undefined}
+                  onKeyDown={
+                    onSelect
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onSelect(w.start);
+                          }
+                        }
+                      : undefined
+                  }
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
                   onMouseEnter={() => setActive(i)}
@@ -144,7 +160,7 @@ export function WeeklyChart({ weeks }: Props) {
               <th>Week of</th>
               <th>Sessions</th>
               <th>Time</th>
-              {hasKm && <th>Distance</th>}
+              {hasKm && <th>Run km</th>}
             </tr>
           </thead>
           <tbody>
@@ -153,7 +169,7 @@ export function WeeklyChart({ weeks }: Props) {
                 <td>{shortDate(startMs(w.start))}</td>
                 <td>{w.sessions}</td>
                 <td>{formatDuration(w.seconds)}</td>
-                {hasKm && <td>{w.km > 0 ? formatDistance(w.km) : '–'}</td>}
+                {hasKm && <td>{w.runKm > 0 ? formatDistance(w.runKm) : '–'}</td>}
               </tr>
             ))}
           </tbody>

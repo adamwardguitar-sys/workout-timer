@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { NumberField } from '../components/NumberField';
 import { WeightChart } from '../components/WeightChart';
+import { LogSheet } from '../components/LogSheet';
 import { WeeklyChart } from '../components/WeeklyChart';
 import { WeightFields } from '../components/WeightFields';
 import { useHistory } from '../hooks/useHistory';
 import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay, shortDate } from '../model/format';
-import { makeActivityDays, paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
+import { paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
 import { loadSettings } from '../store/settings';
-import { activityGrid, activityMix, exerciseProgress, groupByDay, records, thisWeek, weeklyTotals, type DayCell } from '../store/stats';
+import { activityMix, exerciseProgress, groupByDay, records, shiftWeek, weekStartKey, weekSummary, weeklyTotals, type DayCell } from '../store/stats';
 
 const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -201,65 +202,21 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }:
   );
 }
 
-const SUGGESTED = ['Surfing', 'Walk', 'Cycling', 'Swimming', 'Hiking', 'Yoga', 'Sport'];
-
-function dayStart(key: string): number {
+const startMs = (key: string) => {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, m - 1, d).getTime();
-}
+};
 
-interface AddActivityProps {
-  names: string[];
-  onSave: (name: string, days: number, d: { durationSec: number; distanceKm?: number; note: string }) => void;
-  onCancel: () => void;
-}
-
-function AddActivity({ names, onSave, onCancel }: AddActivityProps) {
-  const [name, setName] = useState('');
-  const [minutes, setMinutes] = useState<number | undefined>(undefined);
-  const [km, setKm] = useState<number | undefined>(undefined);
-  const [days, setDays] = useState<number | undefined>(1);
-  const [note, setNote] = useState('');
-  const options = [...new Set([...SUGGESTED, ...names])];
-
+function Stat({ id, value, label, last }: { id: string; value: string; label: string; last?: string }) {
   return (
-    <div className="note-edit add-activity">
-      <input
-        className="text-input" type="text"
-        aria-label="Activity"
-        list="activity-names"
-        placeholder="Activity"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <datalist id="activity-names">
-        {options.map((o) => (
-          <option key={o} value={o} />
-        ))}
-      </datalist>
-      <div className="minutes-row">
-        <NumberField min={0} allowEmpty aria-label="Minutes" value={minutes} onChange={setMinutes} />
-        <span className="muted">min</span>
-        <NumberField min={0} decimal allowEmpty aria-label="Kilometres" value={km} onChange={setKm} />
-        <span className="muted">km</span>
-      </div>
-      <div className="minutes-row">
-        <NumberField min={1} allowEmpty aria-label="Days" value={days} onChange={setDays} />
-        <span className="muted">{days === 1 || days === undefined ? 'day' : 'days'}</span>
-      </div>
-      <textarea className="note" aria-label="Note" placeholder="Note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      <div className="notice-actions">
-        <button
-          className="btn primary"
-          disabled={!name.trim()}
-          onClick={() => onSave(name, days ?? 1, { durationSec: (minutes ?? 0) * 60, distanceKm: km, note })}
-        >
-          Save
-        </button>
-        <button className="btn ghost" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
+    <div className="stat" data-testid={`stat-${id}`}>
+      <div className="stat-value">{value}</div>
+      <div className="stat-label">{label}</div>
+      {last && (
+        <div className="stat-last">
+          <span>Last week</span> <strong>{last}</strong>
+        </div>
+      )}
     </div>
   );
 }
@@ -267,19 +224,24 @@ function AddActivity({ names, onSave, onCancel }: AddActivityProps) {
 export function History({ now = Date.now() }: { now?: number }) {
   const h = useHistory();
   const defaultUnit = loadSettings().weightUnit;
-  const [day, setDay] = useState<string | null>(null);
+  const thisStart = weekStartKey(now);
+  const [weekStart, setWeekStart] = useState(thisStart);
+  const [logDay, setLogDay] = useState<string | null>(null);
   const [openChart, setOpenChart] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
 
-  const week = thisWeek(h.sessions, now);
-  const grid = activityGrid(h.sessions, now, 4);
-  const month = grid.reduce((n, c) => n + c.count, 0);
-  const groups = groupByDay(h.sessions).filter((g) => day === null || g.date === day);
+  const earliest = h.sessions.reduce((min, s) => (s.startedAt < min ? s.startedAt : min), now);
+  const earliestStart = weekStartKey(earliest);
+  const cur = weekSummary(h.sessions, weekStart, now);
+  const prev = weekSummary(h.sessions, shiftWeek(weekStart, -1), now);
+  const groups = groupByDay(h.sessions).filter((g) => g.date >= cur.start && g.date <= cur.end);
   const progress = exerciseProgress(h.sessions);
   const weekly = weeklyTotals(h.sessions, now, 12);
   const mix = activityMix(h.sessions);
   const rec = records(h.sessions);
   const mixMax = Math.max(1, ...mix.map((m) => m.count));
+  const title = weekStart === thisStart ? 'This week' : weekStart === shiftWeek(thisStart, -1) ? 'Last week' : `Week of ${shortDate(startMs(weekStart))}`;
+  const range = `${shortDate(startMs(cur.start))} – ${shortDate(startMs(cur.end))}`;
+  const km = (v: number) => formatDistance(v).replace(' km', '');
 
   function remove(s: Session) {
     if (window.confirm(`Delete this ${s.workoutName} session from your history?`)) h.remove(s.id);
@@ -291,77 +253,72 @@ export function History({ now = Date.now() }: { now?: number }) {
         <h1>History</h1>
       </header>
 
-      <div className="tiles">
-        <div className="tile" data-testid="tile-week">
-          <div className="tile-value">{week.sessions}</div>
-          <div className="tile-label">This week</div>
-          <div className="tile-sub">{formatDuration(week.seconds)}</div>
-        </div>
-        <div className="tile" data-testid="tile-month">
-          <div className="tile-value">{month}</div>
-          <div className="tile-label">Last 4 weeks</div>
-          <div className="tile-sub">{(month / 4).toFixed(1)} per week</div>
-        </div>
-        <div className="tile" data-testid="tile-total">
-          <div className="tile-value">{h.sessions.length}</div>
-          <div className="tile-label">Total sessions</div>
-        </div>
-      </div>
-
-      <h2>Last 4 weeks</h2>
-      <div className="week-letters" aria-hidden>
-        {WEEKDAY_LETTERS.map((l, i) => (
-          <span key={i}>{l}</span>
-        ))}
-      </div>
-      <div className="grid" aria-label="Last 4 weeks">
-        {grid.map((c) => (
-          <button
-            key={c.date}
-            className={`cell${c.future ? ' future' : ''}${day === c.date ? ' selected' : ''}`}
-            data-level={level(c.seconds, c.count)}
-            data-kind={cellKind(c)}
-            disabled={c.future}
-            aria-pressed={day === c.date}
-            onClick={() => {
-              setAdding(false);
-              setDay(day === c.date ? null : c.date);
-            }}
-            aria-label={`${dateLabel(c.date)}: ${
-              c.future ? 'upcoming' : c.count === 0 ? 'no sessions' : `${plural(c.count, 'session')}, ${formatDuration(c.seconds)}`
-            }`}
-          />
-        ))}
-      </div>
-      {day !== null && (
-        <div className="day-panel">
-          {!adding && (
-            <button className="btn ghost small" onClick={() => setAdding(true)}>
-              <Icon name="plus" size={16} />
-              Add activity
-            </button>
-          )}
-          <button className="btn ghost small" onClick={() => setDay(null)}>
-            Show all
+      <section className="week-card" aria-label="Week">
+        <div className="week-nav">
+          <button className="icon-btn" aria-label="Previous week" disabled={weekStart <= earliestStart} onClick={() => setWeekStart(shiftWeek(weekStart, -1))}>
+            <Icon name="back" size={20} />
+          </button>
+          <div className="week-title">
+            <h2>{title}</h2>
+            <span className="muted">{range}</span>
+          </div>
+          <button className="icon-btn flip" aria-label="Next week" disabled={weekStart >= thisStart} onClick={() => setWeekStart(shiftWeek(weekStart, 1))}>
+            <Icon name="back" size={20} />
           </button>
         </div>
-      )}
-      {day !== null && adding && (
-        <AddActivity
-          names={[...new Set(h.sessions.filter((x) => sessionKind(x) === 'activity').map((x) => x.workoutName))]}
-          onCancel={() => setAdding(false)}
-          onSave={(name, days, d) => {
-            h.addMany(makeActivityDays(name, dayStart(day), days, now, d));
-            setAdding(false);
-          }}
-        />
-      )}
+        <div className="week-letters" aria-hidden>
+          {WEEKDAY_LETTERS.map((l, i) => (
+            <span key={i}>{l}</span>
+          ))}
+        </div>
+        <div className="grid" aria-label={`${title} days`}>
+          {cur.days.map((c) => (
+            <button
+              key={c.date}
+              className={`cell${c.future ? ' future' : ''}`}
+              data-level={level(c.seconds, c.count)}
+              data-kind={cellKind(c)}
+              disabled={c.future}
+              onClick={() => setLogDay(c.date)}
+              aria-label={`${dateLabel(c.date)}: ${
+                c.future ? 'upcoming' : c.count === 0 ? 'no sessions' : `${plural(c.count, 'session')}, ${formatDuration(c.seconds)}`
+              }`}
+            />
+          ))}
+        </div>
+        <div className="stats">
+          <Stat id="sessions" value={String(cur.sessions)} label="Sessions" last={prev.sessions > 0 ? String(prev.sessions) : undefined} />
+          <Stat id="time" value={cur.seconds > 0 ? formatDuration(cur.seconds) : '0 min'} label="Active time" last={prev.seconds > 0 ? formatDuration(prev.seconds) : undefined} />
+          <Stat id="km" value={km(cur.runKm)} label="Km run" last={prev.runKm > 0 ? km(prev.runKm) : undefined} />
+        </div>
+      </section>
+
+      {logDay !== null && <LogSheet day={logDay} now={now} history={h} onClose={() => setLogDay(null)} />}
+
+      {groups.map((g) => (
+          <div key={g.date} className="day-group">
+            <h2>
+              {relativeDay(g.sessions[0].startedAt, now)} · {dateLabel(g.date)}
+            </h2>
+            {g.sessions.map((s) => (
+              <SessionCard
+                key={s.id}
+                s={s}
+                defaultUnit={defaultUnit}
+                onNote={(t) => h.note(s.id, t)}
+                onWeights={(list, unit) => h.weights(s.id, list, unit)}
+                onDetails={(d) => h.details(s.id, d)}
+                onDelete={() => remove(s)}
+              />
+            ))}
+          </div>
+        ))}
 
       {h.sessions.length > 0 && (
         <>
           <section aria-label="Trends" className="trends">
             <h2>Last 12 weeks</h2>
-            <WeeklyChart weeks={weekly} />
+            <WeeklyChart weeks={weekly} selected={weekStart} onSelect={setWeekStart} />
           </section>
 
           <section aria-label="What you do">
@@ -420,12 +377,16 @@ export function History({ now = Date.now() }: { now?: number }) {
                   <div className="record-sub">Week of {dateLabel(rec.busiestWeek.start)}</div>
                 </li>
               )}
-              {rec.totalKm > 0 && (
+              {rec.totalRunKm > 0 && (
                 <li className="record">
-                  <div className="record-value">{formatDistance(rec.totalKm)}</div>
-                  <div className="record-label">Total distance</div>
+                  <div className="record-value">{formatDistance(rec.totalRunKm)}</div>
+                  <div className="record-label">Run distance</div>
                 </li>
               )}
+              <li className="record">
+                <div className="record-value">{rec.totalSessions}</div>
+                <div className="record-label">Sessions</div>
+              </li>
               {rec.totalSeconds > 0 && (
                 <li className="record">
                   <div className="record-value">{formatDuration(rec.totalSeconds)}</div>
@@ -480,25 +441,6 @@ export function History({ now = Date.now() }: { now?: number }) {
         </section>
       )}
 
-      {h.sessions.length > 0 &&
-        groups.map((g) => (
-          <div key={g.date} className="day-group">
-            <h2>
-              {relativeDay(g.sessions[0].startedAt, now)} · {dateLabel(g.date)}
-            </h2>
-            {g.sessions.map((s) => (
-              <SessionCard
-                key={s.id}
-                s={s}
-                defaultUnit={defaultUnit}
-                onNote={(t) => h.note(s.id, t)}
-                onWeights={(list, unit) => h.weights(s.id, list, unit)}
-                onDetails={(d) => h.details(s.id, d)}
-                onDelete={() => remove(s)}
-              />
-            ))}
-          </div>
-        ))}
     </section>
   );
 }

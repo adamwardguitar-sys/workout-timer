@@ -298,6 +298,40 @@ describe('Library', () => {
   });
 });
 
+describe('Home logging other things and km run', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('Other opens the sheet for today, and what you pick lights up today', async () => {
+    const user = userEvent.setup();
+    render(<Library navigate={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Other' }));
+    expect(screen.getByRole('dialog', { name: /Today|Log activity/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Surfing' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(loadHistory()).toHaveLength(1);
+    expect(loadHistory()[0].workoutName).toBe('Surfing');
+    const today = within(screen.getByLabelText('This week'))
+      .getAllByRole('img')
+      .find((d) => /\(today\)/.test(d.getAttribute('aria-label') ?? ''))!;
+    expect(today.classList.contains('activity-day')).toBe(true);
+  });
+
+  it('shows the km run this week beside Log run, only once there are some', async () => {
+    const user = userEvent.setup();
+    render(<Library navigate={() => {}} />);
+    expect(screen.queryByText(/km this week/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Log run' }));
+    await user.type(screen.getByLabelText('Kilometres'), '5.5');
+    expect(screen.getByText('5.5 km this week')).toBeInTheDocument();
+  });
+
+  it('km from other activities are not counted as run', () => {
+    addSession({ ...makeActivity('Cycling', Date.now()), distanceKm: 30 });
+    render(<Library navigate={() => {}} />);
+    expect(screen.queryByText(/km this week/)).not.toBeInTheDocument();
+  });
+});
+
 describe('week strip activities', () => {
   it('a day with only a hand-logged activity gets the activity dot', () => {
     localStorage.clear();
