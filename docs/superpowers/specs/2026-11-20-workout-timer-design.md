@@ -116,6 +116,13 @@ Notes removed: sessions no longer take a note (no note box on the finish screen,
 
 Revision 14 follow-up: the calm pass took too much off Home, so the app name row, the panel week strip, the **Up next** hero with its big Start, and the mode icon tiles with their badge and chips on each workout row are back (the More button for reorder, duplicate and delete stays). History's **Records** are now icon tiles (longest run and best pace in orange, longest session and busiest week in teal) with run distance, sessions and total time as a compact strip underneath.
 
+## Revision 15 (2026-12-10): interrupted runs kept, Weights, activity icons
+
+- **Nothing is lost when a workout is left running.** A timer run used to be written to History only on finishing or Quit, so an open-ended workout that was simply closed (and found more than 6 hours later, or replaced by starting another workout) vanished. Now such a run is logged as far as it got (if at least 30 seconds), dated when it started. An open-ended workout with a round done counts as done; anything else as ended early.
+- **All timer workouts are Weights.** What you do, session rows and the log sheet treat every timer workout, hand-logged **Weights** and hand-logged **Kettlebells** as one Weights category (kettlebell icon, teal). Logging Weights or Kettlebells by hand makes the same Weights activity. A Weights chip sits next to Run in the log sheet.
+- **A small icon per activity** (run, kettlebell, walk, bike, swim, mountain for hiking, wave for surfing, yoga, ball for sport; a bolt for names you typed yourself), in orange / teal / violet by kind, on the log sheet chips, session rows and the What you do rows.
+- Home workout rows and the Up next card no longer carry the "Last done … · N sessions" line.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

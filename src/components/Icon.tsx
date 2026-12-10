@@ -74,6 +74,39 @@ const PATHS = {
       <circle cx="12" cy="15" r="6" />
     </>
   ),
+  walk: (
+    <>
+      <circle cx="13" cy="4.5" r="2" fill="currentColor" />
+      <path d="M13 8.5l-1.5 5 2.5 3 .5 5M11.5 13.5l-3 2.5M13 8.5l3 3 3 .5M13 8.5L10 10l-1 3" />
+    </>
+  ),
+  bike: (
+    <>
+      <circle cx="6" cy="16" r="3.5" />
+      <circle cx="18" cy="16" r="3.5" />
+      <path d="M6 16l3-6h6l3 6M9 10l3 6M9 10H7M15 10l-1-3h2" />
+    </>
+  ),
+  swim: (
+    <>
+      <circle cx="16.5" cy="6" r="2" fill="currentColor" />
+      <path d="M5 13l5-3 4 2 2-3M3 18c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />
+    </>
+  ),
+  hike: <path d="M2.5 19l6.5-11 4 6.5 2-3 6.5 7.5zM9 8l1.5 2.5" />,
+  surf: <path d="M3 17c0-6 5-10 11-9-3 1-4 3-3 5 .8 1.8 3.5 2 6.5 1M3 20.5h18" />,
+  yoga: (
+    <>
+      <circle cx="12" cy="5.5" r="2" fill="currentColor" />
+      <path d="M12 8.5v5M7 12l5 1.5 5-1.5M5 19c2-2 5-3 7-3s5 1 7 3" />
+    </>
+  ),
+  sport: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v18M3 12h18M5.5 5.5c3 3 3 10 0 13M18.5 5.5c-3 3-3 10 0 13" />
+    </>
+  ),
   list: <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />,
 } satisfies Record<string, ReactNode>;
 

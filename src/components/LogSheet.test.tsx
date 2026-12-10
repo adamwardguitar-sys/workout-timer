@@ -20,7 +20,7 @@ describe('LogSheet', () => {
   it('names the day and offers the activities, with nothing to fill in yet', () => {
     render(<Harness />);
     expect(screen.getByRole('dialog', { name: /Wed 11 Nov/ })).toBeInTheDocument();
-    for (const n of ['Run', 'Walk', 'Cycling', 'Swimming', 'Hiking', 'Surfing', 'Yoga', 'Sport', 'Other']) {
+    for (const n of ['Run', 'Weights', 'Walk', 'Cycling', 'Swimming', 'Hiking', 'Surfing', 'Yoga', 'Sport', 'Other']) {
       expect(chip(n)).toBeInTheDocument();
     }
     expect(screen.queryByLabelText('Minutes')).not.toBeInTheDocument();
@@ -37,6 +37,16 @@ describe('LogSheet', () => {
     expect(new Date(r.startedAt).getDate()).toBe(11);
     expect(new Date(r.startedAt).getHours()).toBe(12);
     expect(chip('Run')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('has an icon on every chip, and Weights logs as the one Weights activity', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    for (const n of ['Run', 'Weights', 'Walk', 'Cycling', 'Swimming', 'Hiking', 'Surfing', 'Yoga', 'Sport']) {
+      expect(chip(n).querySelector('svg')).not.toBeNull();
+    }
+    await user.click(chip('Weights'));
+    expect(loadHistory()[0]).toMatchObject({ workoutId: 'activity:weights', workoutName: 'Weights', manual: true });
   });
 
   it('shows km only for activities measured in distance', async () => {

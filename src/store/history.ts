@@ -209,7 +209,8 @@ export type SessionKind = 'workout' | 'run' | 'activity';
 /** Timer workouts, hand-logged runs, and hand-logged activities of any other name. */
 export function sessionKind(s: Session): SessionKind {
   if (!s.manual) return 'workout';
-  return s.workoutId === 'run' ? 'run' : 'activity';
+  if (s.workoutId === 'run') return 'run';
+  return isWeightsName(s.workoutName) ? 'workout' : 'activity';
 }
 
 /** Seconds per kilometre, when both a time and a distance are known. */
@@ -220,6 +221,11 @@ export function paceSecPerKm(s: { durationSec: number; distanceKm?: number }): n
 
 const MAX_ACTIVITY_DAYS = 31;
 
+/** Weights and kettlebells are the same thing here: the timer workouts live under it too. */
+export function isWeightsName(name: string): boolean {
+  return /^(weights?|kettlebells?)$/i.test(name.trim());
+}
+
 function isRunName(name: string): boolean {
   return /^(run|running)$/i.test(name.trim());
 }
@@ -228,12 +234,13 @@ function isRunName(name: string): boolean {
 export function makeActivity(name: string, startedAt: number, details: SessionDetails = {}): Session {
   const trimmed = name.trim() || 'Activity';
   const run = isRunName(trimmed);
-  const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'activity';
+  const weights = isWeightsName(trimmed);
+  const slug = weights ? 'weights' : trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'activity';
   const km = details.distanceKm;
   return {
     id: `${run ? 'run' : 'activity'}-${newId()}`,
     workoutId: run ? 'run' : `activity:${slug}`,
-    workoutName: run ? 'Run' : trimmed,
+    workoutName: run ? 'Run' : weights ? 'Weights' : trimmed,
     mode: 'custom',
     startedAt,
     durationSec: Math.max(0, Math.round(details.durationSec ?? 0)),

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { HistoryApi } from '../hooks/useHistory';
-import { ACTIVITY_TYPES, hasDistance, recentActivityNames } from '../model/activities';
+import { ACTIVITY_TYPES, activityIcon, hasDistance, recentActivityNames } from '../model/activities';
 import { dateLabel } from '../model/format';
 import { makeActivityDays } from '../store/history';
 import { Icon } from './Icon';
@@ -76,8 +76,14 @@ export function LogSheet({ day, now, history, onClose }: Props) {
 
         <div className="pick-row">
           {names.map((n) => (
-            <button key={n} className="pick" aria-pressed={sameName(name, n)} onClick={() => choose(n)}>
-              {n === 'Run' && <Icon name="run" size={16} />}
+            <button
+              key={n}
+              className="pick"
+              data-kind={n === 'Run' ? 'run' : n === 'Weights' ? 'workout' : 'activity'}
+              aria-pressed={sameName(name, n)}
+              onClick={() => choose(n)}
+            >
+              <Icon name={activityIcon(n)} size={16} />
               {n}
             </button>
           ))}

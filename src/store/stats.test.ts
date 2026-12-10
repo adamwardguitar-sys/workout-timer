@@ -180,7 +180,7 @@ describe('activityMix', () => {
       surf('s', at(11, 6), 5400),
     ]);
     expect(mix.map((m) => [m.name, m.count])).toEqual([
-      ['Full Body A', 3],
+      ['Weights', 3],
       ['Run', 2],
       ['Surfing', 1],
     ]);
@@ -193,6 +193,22 @@ describe('activityMix', () => {
     const mix = activityMix([surf('s', at(11, 6), 5400), run('r', at(11, 4), 600)]);
     expect(mix.map((m) => m.name)).toEqual(['Surfing', 'Run']);
     expect(activityMix([])).toEqual([]);
+  });
+});
+
+describe('activityMix weights', () => {
+  it('folds timer workouts and hand-logged weights into one Weights row', () => {
+    const mix = activityMix([
+      sess('a', at(11, 1)),
+      sess('b', at(11, 2), 600, 'w2'),
+      { ...surf('k', at(11, 3), 1800), workoutId: 'activity:kettlebells', workoutName: 'Kettlebells' },
+      { ...surf('w', at(11, 4), 1200), workoutId: 'activity:weights', workoutName: 'Weights' },
+      surf('s', at(11, 5), 5400),
+    ]);
+    expect(mix.map((m) => [m.name, m.count, m.seconds, m.kind, m.icon])).toEqual([
+      ['Weights', 4, 4200, 'workout', 'kettlebell'],
+      ['Surfing', 1, 5400, 'activity', 'surf'],
+    ]);
   });
 });
 

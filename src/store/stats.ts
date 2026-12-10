@@ -1,3 +1,5 @@
+import { categoryOf } from '../model/activities';
+import type { IconName } from '../components/Icon';
 import { paceSecPerKm, sessionKind, type Session, type SessionKind, type WeightUnit } from './history';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -212,6 +214,7 @@ export function weeklyTotals(sessions: Session[], now: number, weeks = 12): Week
 export interface MixRow {
   key: string;
   name: string;
+  icon: IconName;
   kind: SessionKind;
   count: number;
   seconds: number;
@@ -222,15 +225,16 @@ export interface MixRow {
 export function activityMix(sessions: Session[]): MixRow[] {
   const rows = new Map<string, MixRow & { lastAt: number }>();
   for (const s of sessions) {
-    const cur = rows.get(s.workoutId) ?? { key: s.workoutId, name: s.workoutName, kind: sessionKind(s), count: 0, seconds: 0, km: 0, lastAt: 0 };
+    const cat = categoryOf(s);
+    const cur = rows.get(cat.key) ?? { key: cat.key, name: cat.name, icon: cat.icon, kind: sessionKind(s), count: 0, seconds: 0, km: 0, lastAt: 0 };
     cur.count += 1;
     cur.seconds += s.durationSec;
     cur.km += s.distanceKm ?? 0;
     if (s.startedAt >= cur.lastAt) {
       cur.lastAt = s.startedAt;
-      cur.name = s.workoutName; // most recent spelling
+      cur.name = cat.name; // most recent spelling
     }
-    rows.set(s.workoutId, cur);
+    rows.set(cat.key, cur);
   }
   return [...rows.values()]
     .map(({ lastAt: _l, ...r }) => {

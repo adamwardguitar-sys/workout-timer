@@ -7,6 +7,7 @@ import { WeeklyChart } from '../components/WeeklyChart';
 import { WeightFields } from '../components/WeightFields';
 import { useHistory } from '../hooks/useHistory';
 import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay, shortDate } from '../model/format';
+import { categoryOf } from '../model/activities';
 import { paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
 import { loadSettings } from '../store/settings';
 import { activityMix, exerciseProgress, groupByDay, records, shiftWeek, weekStartKey, weekSummary, weeklyTotals, type DayCell } from '../store/stats';
@@ -70,16 +71,9 @@ function SessionCard({ s, defaultUnit, onWeights, onDetails, onDelete }: CardPro
     <article className="session">
       <div className="session-head">
         <strong className="session-name">
-          {kind === 'run' && (
-            <span className="run-mark">
-              <Icon name="run" size={18} />
-            </span>
-          )}
-          {kind === 'activity' && (
-            <span className="activity-mark">
-              <Icon name="bolt" size={18} />
-            </span>
-          )}
+          <span className={`${kind}-mark`}>
+            <Icon name={categoryOf(s).icon} size={18} />
+          </span>
           {s.workoutName}
         </strong>
         {!s.completed && <span className="badge early">Ended early</span>}
@@ -295,7 +289,12 @@ export function History({ now = Date.now() }: { now?: number }) {
               {mix.map((m) => (
                 <li key={m.key} className="mix-row">
                   <div className="mix-top">
-                    <strong className="mix-name">{m.name}</strong>
+                    <strong className="mix-name">
+                      <span className={`${m.kind}-mark`}>
+                        <Icon name={m.icon} size={18} />
+                      </span>
+                      {m.name}
+                    </strong>
                     <span className="muted">
                       {[plural(m.count, 'session'), m.seconds > 0 ? formatDuration(m.seconds) : null, m.km > 0 ? formatDistance(m.km) : null]
                         .filter(Boolean)

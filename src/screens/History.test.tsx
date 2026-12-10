@@ -466,7 +466,8 @@ describe('History analytics', () => {
     ]);
     const mix = within(screen.getByRole('list', { name: 'What you do' }));
     const rows = mix.getAllByRole('listitem');
-    expect(rows.map((r) => r.querySelector('.mix-name')?.textContent)).toEqual(['Full Body A', 'Surfing', 'Run']);
+    expect(rows.map((r) => r.querySelector('.mix-name')?.textContent)).toEqual(['Weights', 'Surfing', 'Run']);
+    expect(rows.every((r) => r.querySelector('.mix-name svg'))).toBe(true);
     expect(rows[2].textContent).toMatch(/5 km/);
     expect(rows[1].textContent).toMatch(/1 h 30 min/);
   });

@@ -542,3 +542,11 @@ h2 { font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing:
 .record.total .record-label { grid-column: auto; grid-row: auto; color: var(--text-dim); font-size: 0.8rem; }
 .record.tile { text-align: left; }
 .record.total + .record.total { margin-left: -10px; }
+
+/* ---- activity icons: orange runs, teal weights, violet everything else ---- */
+.workout-mark { display: inline-grid; vertical-align: middle; margin-right: 6px; color: var(--accent); }
+.workout-mark .icon { margin: 0; }
+.pick .icon { color: var(--activity); }
+.pick[data-kind='run'] .icon { color: var(--run); }
+.pick[data-kind='workout'] .icon { color: var(--accent); }
+.pick[aria-pressed='true'] .icon { color: inherit; }

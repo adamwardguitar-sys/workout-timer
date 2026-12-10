@@ -293,3 +293,11 @@ describe('replaceSessions', () => {
     expect(replaceSessions([a.id], [], st)).toEqual([]);
   });
 });
+
+describe('weights sessions', () => {
+  it('count as workouts, whether logged by hand or by the timer', () => {
+    expect(sessionKind(makeActivity('Weights', 1))).toBe('workout');
+    expect(sessionKind({ ...makeActivity('Kettlebells', 1), workoutId: 'activity:kettlebells' })).toBe('workout');
+    expect(sessionKind(makeActivity('Surfing', 1))).toBe('activity');
+  });
+});
