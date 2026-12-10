@@ -56,7 +56,7 @@ describe('History with sessions', () => {
   const list = [
     sess('a', at(11, 20, 8), { durationSec: 900 }),
     sess('b', at(11, 19, 8), { durationSec: 600 }),
-    sess('c', at(11, 18, 8), { durationSec: 1200, completed: false, workoutName: 'Kettle', note: 'felt heavy' }),
+    sess('c', at(11, 18, 8), { durationSec: 1200, completed: false, workoutName: 'Kettle', }),
     sess('d', at(11, 10, 8)),
   ];
 
@@ -78,7 +78,7 @@ describe('History with sessions', () => {
     expect(within(week).getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
   });
 
-  it('lists sessions by day, newest first, marking early finishes and showing notes', () => {
+  it('lists sessions by day, newest first, marking early finishes', () => {
     setup(list);
     expect(screen.getByText('Today · Fri 20 Nov')).toBeInTheDocument();
     expect(screen.getByText('Yesterday · Thu 19 Nov')).toBeInTheDocument();
@@ -86,29 +86,14 @@ describe('History with sessions', () => {
     expect(items).toHaveLength(3);
     expect(within(items[2]).getByText('Kettle')).toBeInTheDocument();
     expect(within(items[2]).getByText('Ended early')).toBeInTheDocument();
-    expect(within(items[2]).getByText('felt heavy')).toBeInTheDocument();
     expect(within(items[0]).queryByText('Ended early')).not.toBeInTheDocument();
   });
 
-  it('adds and edits a note', async () => {
-    const { user } = setup(list);
-    const first = screen.getAllByRole('article')[0];
-    await user.click(within(first).getByRole('button', { name: 'Add note' }));
-    await user.type(within(first).getByLabelText('Note'), 'new PB');
-    await user.click(within(first).getByRole('button', { name: 'Save' }));
-    expect(loadHistory().find((s) => s.id === 'a')?.note).toBe('new PB');
-    expect(within(screen.getAllByRole('article')[0]).getByText('new PB')).toBeInTheDocument();
-    await user.click(within(screen.getAllByRole('article')[0]).getByRole('button', { name: 'Edit note' }));
-    expect(within(screen.getAllByRole('article')[0]).getByLabelText('Note')).toHaveValue('new PB');
-  });
-
-  it('cancelling a note edit changes nothing', async () => {
-    const { user } = setup(list);
-    const first = screen.getAllByRole('article')[0];
-    await user.click(within(first).getByRole('button', { name: 'Add note' }));
-    await user.type(within(first).getByLabelText('Note'), 'oops');
-    await user.click(within(first).getByRole('button', { name: 'Cancel' }));
-    expect(loadHistory().find((s) => s.id === 'a')?.note).toBeUndefined();
+  it('has no way to add a note, and does not show old ones', () => {
+    setup([sess('n', at(11, 20, 8), { note: 'old note' })]);
+    expect(screen.queryByRole('button', { name: /note/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Note')).not.toBeInTheDocument();
+    expect(screen.queryByText('old note')).not.toBeInTheDocument();
   });
 
   it('deletes a session after confirming', async () => {

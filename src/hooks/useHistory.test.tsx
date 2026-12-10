@@ -17,7 +17,7 @@ const sess = (id: string): Session => ({
 beforeEach(() => localStorage.clear());
 
 describe('useHistory', () => {
-  it('starts empty, adds, sets notes, removes, and persists synchronously', () => {
+  it('starts empty, adds, removes, and persists synchronously', () => {
     const { result } = renderHook(() => useHistory());
     expect(result.current.sessions).toEqual([]);
     act(() => {
@@ -25,8 +25,6 @@ describe('useHistory', () => {
       expect(loadHistory().map((s) => s.id)).toEqual(['a']); // saved before any re-render
     });
     act(() => result.current.add(sess('b')));
-    act(() => result.current.note('a', 'good'));
-    expect(result.current.sessions.find((s) => s.id === 'a')?.note).toBe('good');
     act(() => result.current.remove('b'));
     expect(result.current.sessions.map((s) => s.id)).toEqual(['a']);
   });

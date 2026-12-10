@@ -393,12 +393,12 @@ describe('Runner history', () => {
     expect(screen.getByTestId('summary')).toHaveTextContent('Saved to history');
   });
 
-  it('lets you add a note to the session', async () => {
-    const { user, start } = setup(quick);
+  it('the finish screen has no note box', async () => {
+    const { start } = setup(quick);
     await start();
     tick(5_000);
-    await user.type(screen.getByLabelText('Note'), 'felt strong');
-    expect(loadHistory()[0].note).toBe('felt strong');
+    expect(screen.getByTestId('summary')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Note')).not.toBeInTheDocument();
   });
 
   it('logs AMRAP laps', async () => {
@@ -706,12 +706,6 @@ describe('Runner start screen has no instructional text', () => {
     expect(screen.queryByLabelText('Wait for a tap between rounds')).not.toBeInTheDocument();
   });
 
-  it('the finish note box is just labelled Note', async () => {
-    const { start } = setup(quick);
-    await start();
-    tick(5_000);
-    expect(screen.getByLabelText('Note')).toHaveAttribute('placeholder', 'Note');
-  });
 });
 
 describe('Runner opt-in tap options (off unless chosen in the editor)', () => {

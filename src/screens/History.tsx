@@ -43,15 +43,12 @@ const toRecord = (list: ExerciseWeight[] | undefined): Record<string, number | u
 interface CardProps {
   s: Session;
   defaultUnit: WeightUnit;
-  onNote: (text: string) => void;
   onWeights: (list: ExerciseWeight[], unit: WeightUnit) => void;
   onDetails: (d: SessionDetails) => void;
   onDelete: () => void;
 }
 
-function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }: CardProps) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(s.note ?? '');
+function SessionCard({ s, defaultUnit, onWeights, onDetails, onDelete }: CardProps) {
   const [editingWeights, setEditingWeights] = useState(false);
   const unit: WeightUnit = s.weights?.length ? (s.unit ?? 'kg') : defaultUnit;
   const [wDraft, setWDraft] = useState<Record<string, number | undefined>>(() => toRecord(s.weights));
@@ -158,66 +155,34 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }:
         </div>
       )}
 
-      {editing ? (
-        <div className="note-edit">
-          <textarea className="note" aria-label="Note" rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} />
-          <div className="notice-actions">
+      {!editingWeights && !editingTime && (
+        <div className={`session-actions${menu ? ' open' : ''}`}>
+          {s.manual && (
             <button
-              className="btn primary"
+              className="btn ghost small"
               onClick={() => {
-                onNote(draft);
-                setEditing(false);
+                setMenu(false);
+                setEditingTime(true);
               }}
             >
-              Save
+              {s.durationSec > 0 || s.distanceKm ? 'Edit details' : 'Add details'}
             </button>
-            <button
-              className="btn ghost"
-              onClick={() => {
-                setDraft(s.note ?? '');
-                setEditing(false);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {s.note && <p className="session-note">{s.note}</p>}
-          {!editingWeights && !editingTime && (
-            <div className={`session-actions${menu ? ' open' : ''}`}>
-              {s.manual && (
-                <button className="btn ghost small" onClick={() => {
-                    setMenu(false);
-                    setEditingTime(true);
-                  }}>
-                  {s.durationSec > 0 || s.distanceKm ? 'Edit details' : 'Add details'}
-                </button>
-              )}
-              {canWeigh && (
-                <button className="btn ghost small" onClick={() => {
-                    setMenu(false);
-                    setEditingWeights(true);
-                  }}>
-                  {s.weights?.length ? 'Edit weights' : 'Add weights'}
-                </button>
-              )}
-              <button
-                className="btn ghost small"
-                onClick={() => {
-                  setMenu(false);
-                  setEditing(true);
-                }}
-              >
-                {s.note ? 'Edit note' : 'Add note'}
-              </button>
-              <button className="btn ghost small danger" onClick={onDelete}>
-                Delete session
-              </button>
-            </div>
           )}
-        </>
+          {canWeigh && (
+            <button
+              className="btn ghost small"
+              onClick={() => {
+                setMenu(false);
+                setEditingWeights(true);
+              }}
+            >
+              {s.weights?.length ? 'Edit weights' : 'Add weights'}
+            </button>
+          )}
+          <button className="btn ghost small danger" onClick={onDelete}>
+            Delete session
+          </button>
+        </div>
       )}
     </article>
   );
@@ -462,7 +427,6 @@ export function History({ now = Date.now() }: { now?: number }) {
                     key={s.id}
                     s={s}
                     defaultUnit={defaultUnit}
-                    onNote={(t) => h.note(s.id, t)}
                     onWeights={(list, unit) => h.weights(s.id, list, unit)}
                     onDetails={(d) => h.details(s.id, d)}
                     onDelete={() => remove(s)}

@@ -13,7 +13,6 @@ import {
   sessionKind,
   setDetails,
   saveHistory,
-  setNote,
   setWeights,
   sessionFromRun,
   trackedExercises,
@@ -60,13 +59,6 @@ describe('history store', () => {
     addSession(sess(), st);
     expect(addSession(sess({ durationSec: 1 }), st)).toHaveLength(1);
     expect(loadHistory(st)[0].durationSec).toBe(600);
-  });
-
-  it('setNote sets and clears a note', () => {
-    const st = memStorage();
-    addSession(sess(), st);
-    expect(setNote('s1', '  heavy day  ', st)[0].note).toBe('heavy day');
-    expect(setNote('s1', '   ', st)[0].note).toBeUndefined();
   });
 
   it('removeSession deletes by id', () => {
@@ -231,7 +223,7 @@ describe('activities', () => {
   });
 
   it('makeActivity names the session and keeps its details', () => {
-    const a = makeActivity('  Surfing ', noon(10), { durationSec: 5400, distanceKm: 0, note: ' great swell ' });
+    const a = makeActivity('  Surfing ', noon(10), { durationSec: 5400, distanceKm: 0 });
     expect(a).toMatchObject({
       workoutId: 'activity:surfing',
       workoutName: 'Surfing',
@@ -240,7 +232,6 @@ describe('activities', () => {
       durationSec: 5400,
       completed: true,
       manual: true,
-      note: 'great swell',
     });
     expect('distanceKm' in a).toBe(false);
     expect(makeActivity('Surfing', 1).id).not.toBe(a.id);

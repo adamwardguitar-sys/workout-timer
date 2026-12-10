@@ -21,6 +21,7 @@ export interface Session {
   laps: number;
   /** True only if the workout ran to its end; false means you stopped it early. */
   completed: boolean;
+  /** Older versions let you attach a note; kept so backups and saved history still load. */
   note?: string;
   /** Logged by hand (e.g. a run) rather than recorded by the timer. */
   manual?: boolean;
@@ -141,18 +142,6 @@ export function importSessions(
   return { added: fresh.length, sessions: next };
 }
 
-export function setNote(id: string, note: string, storage: Storage | undefined = defaultStorage()): Session[] {
-  const trimmed = note.trim();
-  const next = loadHistory(storage).map((s) => {
-    if (s.id !== id) return s;
-    const { note: _old, ...rest } = s;
-    void _old;
-    return trimmed ? { ...rest, note: trimmed } : rest;
-  });
-  saveHistory(next, storage);
-  return next;
-}
-
 /** Stores the weights for a session. Blank, zero and nameless entries are dropped; none left clears them. */
 export function setWeights(
   id: string,
@@ -236,11 +225,10 @@ function isRunName(name: string): boolean {
 }
 
 /** A hand-logged activity (surfing, a walk…). Naming it Run makes it a run. */
-export function makeActivity(name: string, startedAt: number, details: SessionDetails & { note?: string } = {}): Session {
+export function makeActivity(name: string, startedAt: number, details: SessionDetails = {}): Session {
   const trimmed = name.trim() || 'Activity';
   const run = isRunName(trimmed);
   const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'activity';
-  const note = details.note?.trim();
   const km = details.distanceKm;
   return {
     id: `${run ? 'run' : 'activity'}-${newId()}`,
@@ -254,7 +242,6 @@ export function makeActivity(name: string, startedAt: number, details: SessionDe
     completed: true,
     manual: true,
     ...(km !== undefined && Number.isFinite(km) && km > 0 ? { distanceKm: Math.round(km * 100) / 100 } : {}),
-    ...(note ? { note } : {}),
   };
 }
 
@@ -267,7 +254,7 @@ export function makeActivityDays(
   firstDay: number,
   days: number,
   now: number,
-  details: SessionDetails & { note?: string } = {},
+  details: SessionDetails = {},
 ): Session[] {
   const count = Math.min(MAX_ACTIVITY_DAYS, Math.max(1, Math.floor(days) || 1));
   const first = new Date(firstDay);

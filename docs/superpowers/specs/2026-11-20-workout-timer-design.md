@@ -112,6 +112,8 @@ The phone view had too many boxes, labels and controls competing. Rules now: one
 
 Follow-up: the selected week's day-by-day sessions sit at the **bottom** of History in a folded **Sessions** section (count and a chevron; closed until opened), after the chart, what you do, records and exercise weights.
 
+Notes removed: sessions no longer take a note (no note box on the finish screen, no Add note in History, existing notes are not shown). Timer workouts are recorded by the app on their own; by hand you log runs (with km) and other activities. The `note` field stays in the data type only so older saves and backups still load.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

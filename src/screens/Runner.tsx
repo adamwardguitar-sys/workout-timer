@@ -31,7 +31,6 @@ import {
   addSession,
   loadHistory,
   sessionFromRun,
-  setNote,
   setWeights,
   trackedExercises,
 } from '../store/history';
@@ -87,7 +86,6 @@ export function Runner({
   const [needsTap, setNeedsTap] = useState(run !== null);
   const [, setFrame] = useState(0);
   const [startError, setStartError] = useState<string | null>(null);
-  const [note, setNoteText] = useState('');
   const [weightValues, setWeightValues] = useState<Record<string, number | undefined>>({});
   // rounds picked on the start screen for this run only ('saved' = use the workout's own setting)
   const [roundsChoice, setRoundsChoice] = useState<number | null | 'saved'>('saved');
@@ -320,17 +318,6 @@ export function Runner({
               />
             </div>
           )}
-          <textarea
-            className="note"
-            aria-label="Note"
-            placeholder="Note"
-            rows={2}
-            value={note}
-            onChange={(e) => {
-              setNoteText(e.target.value);
-              setNote(sessionId, e.target.value);
-            }}
-          />
         </div>
         <button className="btn primary huge" onClick={() => navigate({ name: 'library' })}>
           Back to library
