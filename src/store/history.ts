@@ -24,6 +24,8 @@ export interface Session {
   note?: string;
   /** Logged by hand (e.g. a run) rather than recorded by the timer. */
   manual?: boolean;
+  /** Distance covered, in kilometres (runs and other logged activities). */
+  distanceKm?: number;
   /** Exercises that could be weighed in this workout (those with Track weight ticked). */
   tracked?: string[];
   weights?: ExerciseWeight[];
@@ -54,6 +56,7 @@ export function isSession(x: unknown): x is Session {
     typeof s.completed === 'boolean' &&
     (s.note === undefined || typeof s.note === 'string') &&
     (s.manual === undefined || typeof s.manual === 'boolean') &&
+    (s.distanceKm === undefined || (typeof s.distanceKm === 'number' && Number.isFinite(s.distanceKm) && s.distanceKm >= 0)) &&
     (s.tracked === undefined || (Array.isArray(s.tracked) && s.tracked.every((t) => typeof t === 'string'))) &&
     (s.unit === undefined || s.unit === 'kg' || s.unit === 'lb') &&
     (s.weights === undefined ||
@@ -187,11 +190,95 @@ export function makeManualRun(now: number): Session {
   };
 }
 
-export function setDuration(id: string, seconds: number, storage: Storage | undefined = defaultStorage()): Session[] {
-  const secs = Math.max(0, Math.round(seconds));
-  const next = loadHistory(storage).map((s) => (s.id === id ? { ...s, durationSec: secs } : s));
+export interface SessionDetails {
+  durationSec?: number;
+  distanceKm?: number;
+}
+
+/** Sets the time (whole seconds) and distance of a logged session. A zero or missing distance clears it. */
+export function setDetails(
+  id: string,
+  details: SessionDetails,
+  storage: Storage | undefined = defaultStorage(),
+): Session[] {
+  const next = loadHistory(storage).map((s) => {
+    if (s.id !== id) return s;
+    const { distanceKm: _d, ...rest } = s;
+    void _d;
+    const durationSec = Math.max(0, Math.round(details.durationSec ?? s.durationSec));
+    const km = details.distanceKm;
+    return km !== undefined && Number.isFinite(km) && km > 0
+      ? { ...rest, durationSec, distanceKm: Math.round(km * 100) / 100 }
+      : { ...rest, durationSec };
+  });
   saveHistory(next, storage);
   return next;
+}
+
+export type SessionKind = 'workout' | 'run' | 'activity';
+
+/** Timer workouts, hand-logged runs, and hand-logged activities of any other name. */
+export function sessionKind(s: Session): SessionKind {
+  if (!s.manual) return 'workout';
+  return s.workoutId === 'run' ? 'run' : 'activity';
+}
+
+/** Seconds per kilometre, when both a time and a distance are known. */
+export function paceSecPerKm(s: { durationSec: number; distanceKm?: number }): number | undefined {
+  if (!s.distanceKm || s.distanceKm <= 0 || s.durationSec <= 0) return undefined;
+  return s.durationSec / s.distanceKm;
+}
+
+const MAX_ACTIVITY_DAYS = 31;
+
+function isRunName(name: string): boolean {
+  return /^(run|running)$/i.test(name.trim());
+}
+
+/** A hand-logged activity (surfing, a walk…). Naming it Run makes it a run. */
+export function makeActivity(name: string, startedAt: number, details: SessionDetails & { note?: string } = {}): Session {
+  const trimmed = name.trim() || 'Activity';
+  const run = isRunName(trimmed);
+  const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'activity';
+  const note = details.note?.trim();
+  const km = details.distanceKm;
+  return {
+    id: `${run ? 'run' : 'activity'}-${newId()}`,
+    workoutId: run ? 'run' : `activity:${slug}`,
+    workoutName: run ? 'Run' : trimmed,
+    mode: 'custom',
+    startedAt,
+    durationSec: Math.max(0, Math.round(details.durationSec ?? 0)),
+    roundsDone: 0,
+    laps: 0,
+    completed: true,
+    manual: true,
+    ...(km !== undefined && Number.isFinite(km) && km > 0 ? { distanceKm: Math.round(km * 100) / 100 } : {}),
+    ...(note ? { note } : {}),
+  };
+}
+
+/**
+ * One activity per day for `days` days from the day of `firstDay`, each at midday.
+ * Days that have not happened yet are skipped; today is stamped with `now`.
+ */
+export function makeActivityDays(
+  name: string,
+  firstDay: number,
+  days: number,
+  now: number,
+  details: SessionDetails & { note?: string } = {},
+): Session[] {
+  const count = Math.min(MAX_ACTIVITY_DAYS, Math.max(1, Math.floor(days) || 1));
+  const first = new Date(firstDay);
+  const out: Session[] = [];
+  for (let i = 0; i < count; i++) {
+    const noon = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12, 0).getTime();
+    const startOfDay = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i).getTime();
+    if (startOfDay > now) break;
+    out.push(makeActivity(name, Math.min(noon, now), details));
+  }
+  return out;
 }
 
 export function removeSession(id: string, storage: Storage | undefined = defaultStorage()): Session[] {

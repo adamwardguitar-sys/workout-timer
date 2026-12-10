@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   HISTORY_KEY,
   addSession,
+  importSessions,
   loadHistory,
   removeSession,
-  setDuration,
+  setDetails,
   setNote,
   setWeights,
   type ExerciseWeight,
+  type SessionDetails,
   type Session,
   type WeightUnit,
 } from '../store/history';
@@ -15,9 +17,10 @@ import {
 export interface HistoryApi {
   sessions: Session[];
   add(s: Session): void;
+  addMany(list: Session[]): void;
   note(id: string, text: string): void;
   remove(id: string): void;
-  duration(id: string, seconds: number): void;
+  details(id: string, d: SessionDetails): void;
   weights(id: string, list: ExerciseWeight[], unit: WeightUnit): void;
 }
 
@@ -32,12 +35,13 @@ export function useHistory(): HistoryApi {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
   const add = useCallback((s: Session) => setSessions(addSession(s)), []);
+  const addMany = useCallback((list: Session[]) => setSessions(importSessions(list).sessions), []);
   const note = useCallback((id: string, text: string) => setSessions(setNote(id, text)), []);
   const remove = useCallback((id: string) => setSessions(removeSession(id)), []);
-  const duration = useCallback((id: string, seconds: number) => setSessions(setDuration(id, seconds)), []);
+  const details = useCallback((id: string, d: SessionDetails) => setSessions(setDetails(id, d)), []);
   const weights = useCallback(
     (id: string, list: ExerciseWeight[], unit: WeightUnit) => setSessions(setWeights(id, list, unit)),
     [],
   );
-  return { sessions, add, note, remove, duration, weights };
+  return { sessions, add, addMany, note, remove, details, weights };
 }

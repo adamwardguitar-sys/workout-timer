@@ -4,21 +4,31 @@ import { NumberField } from '../components/NumberField';
 import { WeightChart } from '../components/WeightChart';
 import { WeightFields } from '../components/WeightFields';
 import { useHistory } from '../hooks/useHistory';
-import { dateLabel, formatDuration, relativeDay } from '../model/format';
-import type { ExerciseWeight, Session, WeightUnit } from '../store/history';
+import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay } from '../model/format';
+import { makeActivityDays, paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
 import { loadSettings } from '../store/settings';
-import { activityGrid, exerciseProgress, groupByDay, thisWeek } from '../store/stats';
+import { activityGrid, exerciseProgress, groupByDay, thisWeek, type DayCell } from '../store/stats';
 
 const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** Shade by minutes; a day with any session is at least level 1, even if no time was logged. */
 const level = (seconds: number, count: number) =>
   count === 0 ? 0 : seconds < 600 ? 1 : seconds < 1800 ? 2 : 3;
+function cellKind(c: DayCell): 'run' | 'activity' | 'workout' | 'mixed' | undefined {
+  if (c.count === 0) return undefined;
+  const workouts = c.count - c.runs - c.activities;
+  const kinds = [workouts > 0 ? 'workout' : null, c.runs > 0 ? 'run' : null, c.activities > 0 ? 'activity' : null].filter(Boolean);
+  return kinds.length > 1 ? 'mixed' : (kinds[0] as 'run' | 'activity' | 'workout');
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function detail(s: Session): string {
   const parts: string[] = [];
   if (!s.manual || s.durationSec > 0) parts.push(formatDuration(s.durationSec));
+  if (s.distanceKm) parts.push(formatDistance(s.distanceKm));
+  const pace = paceSecPerKm(s);
+  if (pace !== undefined) parts.push(formatPace(pace));
   if (s.laps > 0) parts.push(plural(s.laps, 'round'));
   else if (s.roundsDone > 0) parts.push(plural(s.roundsDone, 'round'));
   parts.push(new Date(s.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
@@ -33,19 +43,22 @@ interface CardProps {
   defaultUnit: WeightUnit;
   onNote: (text: string) => void;
   onWeights: (list: ExerciseWeight[], unit: WeightUnit) => void;
-  onDuration: (seconds: number) => void;
+  onDetails: (d: SessionDetails) => void;
   onDelete: () => void;
 }
 
-function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }: CardProps) {
+function SessionCard({ s, defaultUnit, onNote, onWeights, onDetails, onDelete }: CardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(s.note ?? '');
   const [editingWeights, setEditingWeights] = useState(false);
   const unit: WeightUnit = s.weights?.length ? (s.unit ?? 'kg') : defaultUnit;
   const [wDraft, setWDraft] = useState<Record<string, number | undefined>>(() => toRecord(s.weights));
+  const kind = sessionKind(s);
   const canWeigh = (s.tracked?.length ?? 0) > 0;
   const [editingTime, setEditingTime] = useState(false);
-  const [minutes, setMinutes] = useState<number | undefined>(s.durationSec > 0 ? Math.round(s.durationSec / 60) : undefined);
+  const minutesOf = () => (s.durationSec > 0 ? Math.round(s.durationSec / 60) : undefined);
+  const [minutes, setMinutes] = useState<number | undefined>(minutesOf);
+  const [km, setKm] = useState<number | undefined>(s.distanceKm);
 
   function saveWeights() {
     const list = (s.tracked ?? []).filter((ex) => wDraft[ex] !== undefined).map((ex) => ({ exercise: ex, value: wDraft[ex]! }));
@@ -57,9 +70,14 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }
     <article className="session">
       <div className="session-head">
         <strong className="session-name">
-          {s.manual && (
+          {kind === 'run' && (
             <span className="run-mark">
               <Icon name="run" size={18} />
+            </span>
+          )}
+          {kind === 'activity' && (
+            <span className="activity-mark">
+              <Icon name="bolt" size={18} />
             </span>
           )}
           {s.workoutName}
@@ -73,12 +91,14 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }
           <div className="minutes-row">
             <NumberField min={0} allowEmpty aria-label="Minutes" value={minutes} onChange={setMinutes} />
             <span className="muted">min</span>
+            <NumberField min={0} decimal allowEmpty aria-label="Kilometres" value={km} onChange={setKm} />
+            <span className="muted">km</span>
           </div>
           <div className="notice-actions">
             <button
               className="btn primary"
               onClick={() => {
-                onDuration((minutes ?? 0) * 60);
+                onDetails({ durationSec: (minutes ?? 0) * 60, distanceKm: km });
                 setEditingTime(false);
               }}
             >
@@ -87,7 +107,8 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }
             <button
               className="btn ghost"
               onClick={() => {
-                setMinutes(s.durationSec > 0 ? Math.round(s.durationSec / 60) : undefined);
+                setMinutes(minutesOf());
+                setKm(s.distanceKm);
                 setEditingTime(false);
               }}
             >
@@ -157,7 +178,7 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }
             <div className="session-actions">
               {s.manual && (
                 <button className="btn ghost small" onClick={() => setEditingTime(true)}>
-                  {s.durationSec > 0 ? 'Edit time' : 'Add time'}
+                  {s.durationSec > 0 || s.distanceKm ? 'Edit details' : 'Add details'}
                 </button>
               )}
               {canWeigh && (
@@ -179,11 +200,75 @@ function SessionCard({ s, defaultUnit, onNote, onWeights, onDuration, onDelete }
   );
 }
 
+const SUGGESTED = ['Surfing', 'Walk', 'Cycling', 'Swimming', 'Hiking', 'Yoga', 'Sport'];
+
+function dayStart(key: string): number {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+interface AddActivityProps {
+  names: string[];
+  onSave: (name: string, days: number, d: { durationSec: number; distanceKm?: number; note: string }) => void;
+  onCancel: () => void;
+}
+
+function AddActivity({ names, onSave, onCancel }: AddActivityProps) {
+  const [name, setName] = useState('');
+  const [minutes, setMinutes] = useState<number | undefined>(undefined);
+  const [km, setKm] = useState<number | undefined>(undefined);
+  const [days, setDays] = useState<number | undefined>(1);
+  const [note, setNote] = useState('');
+  const options = [...new Set([...SUGGESTED, ...names])];
+
+  return (
+    <div className="note-edit add-activity">
+      <input
+        className="text-input" type="text"
+        aria-label="Activity"
+        list="activity-names"
+        placeholder="Activity"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <datalist id="activity-names">
+        {options.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+      <div className="minutes-row">
+        <NumberField min={0} allowEmpty aria-label="Minutes" value={minutes} onChange={setMinutes} />
+        <span className="muted">min</span>
+        <NumberField min={0} decimal allowEmpty aria-label="Kilometres" value={km} onChange={setKm} />
+        <span className="muted">km</span>
+      </div>
+      <div className="minutes-row">
+        <NumberField min={1} allowEmpty aria-label="Days" value={days} onChange={setDays} />
+        <span className="muted">{days === 1 || days === undefined ? 'day' : 'days'}</span>
+      </div>
+      <textarea className="note" aria-label="Note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="notice-actions">
+        <button
+          className="btn primary"
+          disabled={!name.trim()}
+          onClick={() => onSave(name, days ?? 1, { durationSec: (minutes ?? 0) * 60, distanceKm: km, note })}
+        >
+          Save
+        </button>
+        <button className="btn ghost" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function History({ now = Date.now() }: { now?: number }) {
   const h = useHistory();
   const defaultUnit = loadSettings().weightUnit;
   const [day, setDay] = useState<string | null>(null);
   const [openChart, setOpenChart] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const week = thisWeek(h.sessions, now);
   const grid = activityGrid(h.sessions, now, 4);
@@ -230,10 +315,13 @@ export function History({ now = Date.now() }: { now?: number }) {
             key={c.date}
             className={`cell${c.future ? ' future' : ''}${day === c.date ? ' selected' : ''}`}
             data-level={level(c.seconds, c.count)}
-            data-kind={c.count === 0 ? undefined : c.runs === c.count ? 'run' : c.runs > 0 ? 'mixed' : 'workout'}
-            disabled={c.future || c.count === 0}
+            data-kind={cellKind(c)}
+            disabled={c.future}
             aria-pressed={day === c.date}
-            onClick={() => setDay(day === c.date ? null : c.date)}
+            onClick={() => {
+              setAdding(false);
+              setDay(day === c.date ? null : c.date);
+            }}
             aria-label={`${dateLabel(c.date)}: ${
               c.future ? 'upcoming' : c.count === 0 ? 'no sessions' : `${plural(c.count, 'session')}, ${formatDuration(c.seconds)}`
             }`}
@@ -241,9 +329,27 @@ export function History({ now = Date.now() }: { now?: number }) {
         ))}
       </div>
       {day !== null && (
-        <button className="btn ghost small" onClick={() => setDay(null)}>
-          Show all
-        </button>
+        <div className="day-panel">
+          {!adding && (
+            <button className="btn ghost small" onClick={() => setAdding(true)}>
+              <Icon name="plus" size={16} />
+              Add activity
+            </button>
+          )}
+          <button className="btn ghost small" onClick={() => setDay(null)}>
+            Show all
+          </button>
+        </div>
+      )}
+      {day !== null && adding && (
+        <AddActivity
+          names={[...new Set(h.sessions.filter((x) => sessionKind(x) === 'activity').map((x) => x.workoutName))]}
+          onCancel={() => setAdding(false)}
+          onSave={(name, days, d) => {
+            h.addMany(makeActivityDays(name, dayStart(day), days, now, d));
+            setAdding(false);
+          }}
+        />
       )}
 
       {progress.length > 0 && (
@@ -302,7 +408,7 @@ export function History({ now = Date.now() }: { now?: number }) {
                 defaultUnit={defaultUnit}
                 onNote={(t) => h.note(s.id, t)}
                 onWeights={(list, unit) => h.weights(s.id, list, unit)}
-                onDuration={(secs) => h.duration(s.id, secs)}
+                onDetails={(d) => h.details(s.id, d)}
                 onDelete={() => remove(s)}
               />
             ))}

@@ -4,7 +4,7 @@ import { Library } from './Library';
 import { LIBRARY_KEY, listCorrupt, loadLibrary, saveLibrary } from '../store/library';
 import { seedWorkouts } from '../store/seed';
 import { saveActiveRun } from '../store/activeRun';
-import { addSession, loadHistory, makeManualRun } from '../store/history';
+import { addSession, loadHistory, makeActivity, makeManualRun } from '../store/history';
 import { startRun } from '../engine/runner';
 
 beforeEach(() => {
@@ -298,6 +298,19 @@ describe('Library', () => {
   });
 });
 
+describe('week strip activities', () => {
+  it('a day with only a hand-logged activity gets the activity dot', () => {
+    localStorage.clear();
+    addSession(makeActivity('Surfing', Date.now()));
+    render(<Library navigate={() => {}} />);
+    const today = within(screen.getByLabelText('This week'))
+      .getAllByRole('img')
+      .find((d) => /\(today\)/.test(d.getAttribute('aria-label') ?? ''))!;
+    expect(today.getAttribute('aria-label')).toMatch(/activity/);
+    expect(today.classList.contains('activity-day')).toBe(true);
+  });
+});
+
 describe('Log run', () => {
   beforeEach(() => {
     vi.useRealTimers();
@@ -358,6 +371,29 @@ describe('Log run', () => {
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(loadHistory()).toEqual([]);
     expect(screen.queryByText('Run logged')).not.toBeInTheDocument();
+  });
+
+  it('lets you put in the km right after logging, and keeps the run', async () => {
+    const { user } = setupRun();
+    await user.click(screen.getByRole('button', { name: 'Log run' }));
+    await user.type(screen.getByLabelText('Kilometres'), '5.5');
+    expect(loadHistory()).toHaveLength(1);
+    expect(loadHistory()[0].distanceKm).toBe(5.5);
+  });
+
+  it('typing the km keeps the confirmation open past the usual timeout', () => {
+    vi.useFakeTimers();
+    setupRun();
+    fireEvent.click(screen.getByRole('button', { name: 'Log run' }));
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+    fireEvent.change(screen.getByLabelText('Kilometres'), { target: { value: '8' } });
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+    expect(screen.getByLabelText('Kilometres')).toBeInTheDocument();
+    expect(loadHistory()[0].distanceKm).toBe(8);
   });
 
   it('ignores a double tap (one run, not two)', () => {

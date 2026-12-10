@@ -4,9 +4,13 @@ import {
   addSession,
   importSessions,
   loadHistory,
+  makeActivity,
+  makeActivityDays,
   makeManualRun,
+  paceSecPerKm,
   removeSession,
-  setDuration,
+  sessionKind,
+  setDetails,
   saveHistory,
   setNote,
   setWeights,
@@ -190,11 +194,90 @@ describe('manual run log', () => {
     expect(loadHistory(memStorage({ [HISTORY_KEY]: JSON.stringify([bad]) }))).toEqual([]);
   });
 
-  it('setDuration sets the time in whole seconds and never goes negative', () => {
+  it('setDetails sets time in whole seconds and distance, never negative, and clears a zero distance', () => {
     const st = memStorage();
     const r = makeManualRun(1_000);
     saveHistory([r], st);
-    expect(setDuration(r.id, 1830.6, st)[0].durationSec).toBe(1831);
-    expect(setDuration(r.id, -5, st)[0].durationSec).toBe(0);
+    expect(setDetails(r.id, { durationSec: 1830.6, distanceKm: 5.25 }, st)[0]).toMatchObject({
+      durationSec: 1831,
+      distanceKm: 5.25,
+    });
+    const cleared = setDetails(r.id, { durationSec: -5, distanceKm: 0 }, st)[0];
+    expect(cleared.durationSec).toBe(0);
+    expect('distanceKm' in cleared).toBe(false);
+    expect(setDetails(r.id, { durationSec: 60 }, st)[0].distanceKm).toBeUndefined();
+  });
+
+  it('distanceKm round trips and must be a non-negative number', () => {
+    const st = memStorage();
+    const r = { ...makeManualRun(1_000), distanceKm: 5 };
+    saveHistory([r], st);
+    expect(loadHistory(st)).toEqual([r]);
+    for (const bad of ['5', -1, null]) {
+      expect(loadHistory(memStorage({ [HISTORY_KEY]: JSON.stringify([{ ...r, distanceKm: bad }]) }))).toEqual([]);
+    }
+  });
+});
+
+describe('activities', () => {
+  const noon = (d: number) => new Date(2026, 10, d, 12, 0).getTime();
+
+  it('sessionKind tells workouts, runs and other activities apart', () => {
+    expect(sessionKind(sess())).toBe('workout');
+    expect(sessionKind(makeManualRun(1))).toBe('run');
+    expect(sessionKind(makeActivity('Surfing', 1))).toBe('activity');
+    expect(sessionKind(sess({ workoutId: 'run', manual: undefined }))).toBe('workout');
+  });
+
+  it('makeActivity names the session and keeps its details', () => {
+    const a = makeActivity('  Surfing ', noon(10), { durationSec: 5400, distanceKm: 0, note: ' great swell ' });
+    expect(a).toMatchObject({
+      workoutId: 'activity:surfing',
+      workoutName: 'Surfing',
+      mode: 'custom',
+      startedAt: noon(10),
+      durationSec: 5400,
+      completed: true,
+      manual: true,
+      note: 'great swell',
+    });
+    expect('distanceKm' in a).toBe(false);
+    expect(makeActivity('Surfing', 1).id).not.toBe(a.id);
+  });
+
+  it('an activity called run or running is a run', () => {
+    for (const n of ['run', 'Running', ' RUN ']) {
+      const a = makeActivity(n, 1, { distanceKm: 5 });
+      expect(a).toMatchObject({ workoutId: 'run', workoutName: 'Run', distanceKm: 5 });
+      expect(sessionKind(a)).toBe('run');
+    }
+  });
+
+  it('makeActivityDays makes one session per day from the day tapped, at midday', () => {
+    const list = makeActivityDays('Surfing', noon(10) - 5 * 3_600_000, 3, noon(20), { durationSec: 3600 });
+    expect(list.map((s) => new Date(s.startedAt).getDate())).toEqual([10, 11, 12]);
+    expect(list.every((s) => new Date(s.startedAt).getHours() === 12)).toBe(true);
+    expect(list.every((s) => s.durationSec === 3600)).toBe(true);
+    expect(new Set(list.map((s) => s.id)).size).toBe(3);
+  });
+
+  it('makeActivityDays skips days that have not happened and uses the moment for today', () => {
+    const now = new Date(2026, 10, 12, 8, 15).getTime();
+    const list = makeActivityDays('Surfing', noon(11), 7, now);
+    expect(list.map((s) => new Date(s.startedAt).getDate())).toEqual([11, 12]);
+    expect(list[1].startedAt).toBe(now);
+    expect(makeActivityDays('Surfing', noon(13), 3, now)).toEqual([]);
+  });
+
+  it('makeActivityDays caps the number of days at 31 and needs at least one', () => {
+    expect(makeActivityDays('Surfing', noon(1), 99, noon(28) + 40 * 86_400_000)).toHaveLength(31);
+    expect(makeActivityDays('Surfing', noon(1), 0, noon(28))).toHaveLength(1);
+  });
+
+  it('paceSecPerKm needs both a time and a distance', () => {
+    expect(paceSecPerKm({ durationSec: 1500, distanceKm: 5 })).toBe(300);
+    expect(paceSecPerKm({ durationSec: 0, distanceKm: 5 })).toBeUndefined();
+    expect(paceSecPerKm({ durationSec: 1500 })).toBeUndefined();
+    expect(paceSecPerKm({ durationSec: 1500, distanceKm: 0 })).toBeUndefined();
   });
 });

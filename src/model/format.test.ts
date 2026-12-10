@@ -23,7 +23,7 @@ describe('MODE_LABELS', () => {
   });
 });
 
-import { dateLabel, formatDuration, relativeDay, shortDate } from './format';
+import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay, shortDate } from './format';
 
 describe('formatDuration', () => {
   it.each([
@@ -62,4 +62,21 @@ describe('shortDate', () => {
     expect(shortDate(new Date(2026, 10, 2, 9).getTime())).toBe('2 Nov');
     expect(shortDate(new Date(2026, 0, 15, 23).getTime())).toBe('15 Jan');
   });
+});
+
+describe('formatPace and formatDistance', () => {
+  it.each([
+    [300, '5:00 /km'],
+    [330.4, '5:30 /km'],
+    [359.6, '6:00 /km'],
+    [3725, '62:05 /km'],
+  ])('%d s/km -> %s', (sec, out) => expect(formatPace(sec)).toBe(out));
+
+  it.each([
+    [5, '5 km'],
+    [5.25, '5.25 km'],
+    [10.5, '10.5 km'],
+    [0.8, '0.8 km'],
+    [12.345, '12.35 km'],
+  ])('%d -> %s', (km, out) => expect(formatDistance(km)).toBe(out));
 });

@@ -16,6 +16,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Icon, MODE_ICONS } from '../components/Icon';
+import { NumberField } from '../components/NumberField';
 import { useHistory } from '../hooks/useHistory';
 import { useLibrary } from '../hooks/useLibrary';
 import { MODE_LABELS, dateLabel, formatDuration, formatTime, relativeDay } from '../model/format';
@@ -136,12 +137,13 @@ export function Library({ navigate }: { navigate: Navigate }) {
   const hist = useHistory();
   const sessions = hist.sessions;
   const [loggedRun, setLoggedRun] = useState<string | null>(null);
+  const [runKm, setRunKm] = useState<number | undefined>(undefined);
   const lastLog = useRef(0);
   useEffect(() => {
     if (!loggedRun) return;
     const t = setTimeout(() => setLoggedRun(null), 8_000);
     return () => clearTimeout(t);
-  }, [loggedRun]);
+  }, [loggedRun, runKm]);
   const stats = workoutStats(sessions);
   const now = Date.now();
   const weekCells = activityGrid(sessions, now, 1);
@@ -164,6 +166,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
     lastLog.current = t;
     const run = makeManualRun(t);
     hist.add(run);
+    setRunKm(undefined);
     setLoggedRun(run.id);
   }
 
@@ -224,16 +227,17 @@ export function Library({ navigate }: { navigate: Navigate }) {
         {weekCells.map((c, i) => {
           const isToday = c.date === todayKey;
           const runOnly = c.count > 0 && c.runs === c.count;
-          const mixed = c.runs > 0 && c.runs < c.count;
-          const state = runOnly ? 'run' : mixed ? 'trained, run' : c.count > 0 ? 'trained' : c.future ? 'upcoming' : 'no session';
+          const activityOnly = c.count > 0 && c.activities === c.count;
+          const mixed = c.count > 0 && !runOnly && !activityOnly && c.runs + c.activities > 0;
+          const state = runOnly ? 'run' : activityOnly ? 'activity' : mixed ? 'trained, run' : c.count > 0 ? 'trained' : c.future ? 'upcoming' : 'no session';
           return (
             <div key={c.date} className="week-day">
               <div
                 role="img"
-                className={`dot${c.count > 0 ? ' trained' : ''}${runOnly ? ' run-day' : ''}${isToday ? ' today' : ''}${c.future ? ' future' : ''}`}
+                className={`dot${c.count > 0 ? ' trained' : ''}${runOnly ? ' run-day' : ''}${activityOnly ? ' activity-day' : ''}${isToday ? ' today' : ''}${c.future ? ' future' : ''}`}
                 aria-label={`${dateLabel(c.date)}: ${state}${isToday ? ' (today)' : ''}`}
               >
-                {runOnly ? <Icon name="run" size={18} /> : c.count > 0 && <Icon name="play" size={12} />}
+                {runOnly ? <Icon name="run" size={18} /> : activityOnly ? <Icon name="bolt" size={16} /> : c.count > 0 && <Icon name="play" size={12} />}
                 {mixed && <span className="run-badge" />}
               </div>
               <span className={isToday ? 'letter today' : 'letter'}>{WEEKDAY_LETTERS[i]}</span>
@@ -250,6 +254,18 @@ export function Library({ navigate }: { navigate: Navigate }) {
         {loggedRun && (
           <div className="log-status" role="status">
             <span>Run logged</span>
+            <NumberField
+              min={0}
+              decimal
+              allowEmpty
+              aria-label="Kilometres"
+              value={runKm}
+              onChange={(v) => {
+                setRunKm(v);
+                hist.details(loggedRun, { distanceKm: v });
+              }}
+            />
+            <span className="muted">km</span>
             <button className="btn ghost small" onClick={undoRun}>
               Undo
             </button>

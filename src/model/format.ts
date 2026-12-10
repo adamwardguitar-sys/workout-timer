@@ -27,6 +27,17 @@ export function formatDuration(totalSeconds: number): string {
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
 }
 
+/** "5:30 /km" from seconds per kilometre. */
+export function formatPace(secPerKm: number): string {
+  const t = Math.round(secPerKm);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} /km`;
+}
+
+/** "5 km", "5.25 km" — at most two decimals, no trailing zeros. */
+export function formatDistance(km: number): string {
+  return `${Math.round(km * 100) / 100} km`;
+}
+
 /** "Today", "Yesterday", "3 days ago", "2 weeks ago", "2 months ago" (by calendar day). */
 export function relativeDay(ts: number, now: number): string {
   const a = new Date(ts);

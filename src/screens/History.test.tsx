@@ -65,7 +65,7 @@ describe('History with sessions', () => {
     expect(within(grid).getAllByRole('button')).toHaveLength(28);
     expect(within(grid).getByRole('button', { name: 'Fri 20 Nov: 1 session, 15 min' })).toBeEnabled();
     expect(within(grid).getByRole('button', { name: 'Thu 19 Nov: 1 session, 10 min' })).toBeEnabled();
-    expect(within(grid).getByRole('button', { name: 'Wed 11 Nov: no sessions' })).toBeDisabled();
+    expect(within(grid).getByRole('button', { name: 'Wed 11 Nov: no sessions' })).toBeEnabled();
     expect(within(grid).getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
   });
 
@@ -266,7 +266,7 @@ describe('History manual runs', () => {
     expect(within(card).getByText('Run')).toBeInTheDocument();
     expect(card.textContent).not.toMatch(/round/);
     expect(card.textContent).not.toMatch(/0s/);
-    expect(within(card).getByRole('button', { name: 'Add time' })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Add details' })).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Add weights' })).not.toBeInTheDocument();
   });
 
@@ -282,13 +282,35 @@ describe('History manual runs', () => {
     const user = userEvent.setup();
     render(<History now={NOW} />);
     const card = () => screen.getAllByRole('article')[0];
-    await user.click(within(card()).getByRole('button', { name: 'Add time' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add details' }));
     await user.type(within(card()).getByLabelText('Minutes'), '32');
     await user.click(within(card()).getByRole('button', { name: 'Save' }));
     expect(loadHistory()[0].durationSec).toBe(32 * 60);
     expect(card().textContent).toMatch(/32 min/);
-    expect(within(card()).getByRole('button', { name: 'Edit time' })).toBeInTheDocument();
+    expect(within(card()).getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
     expect(screen.getByTestId('tile-week')).toHaveTextContent('32 min');
+  });
+
+  it('adds the distance with the time, and shows distance and pace', async () => {
+    saveHistory([runAt('r1', at(11, 20, 7))]);
+    const user = userEvent.setup();
+    render(<History now={NOW} />);
+    const card = () => screen.getAllByRole('article')[0];
+    await user.click(within(card()).getByRole('button', { name: 'Add details' }));
+    await user.type(within(card()).getByLabelText('Minutes'), '25');
+    await user.type(within(card()).getByLabelText('Kilometres'), '5');
+    await user.click(within(card()).getByRole('button', { name: 'Save' }));
+    expect(loadHistory()[0]).toMatchObject({ durationSec: 1500, distanceKm: 5 });
+    expect(card().textContent).toMatch(/5 km/);
+    expect(card().textContent).toMatch(/5:00 \/km/);
+  });
+
+  it('shows the distance of a run with no time and no pace', () => {
+    saveHistory([{ ...runAt('r1', at(11, 20, 7)), distanceKm: 3.5 }]);
+    render(<History now={NOW} />);
+    const card = screen.getAllByRole('article')[0];
+    expect(card.textContent).toMatch(/3\.5 km/);
+    expect(card.textContent).not.toMatch(/\/km/);
   });
 
   it('cancelling the time edit changes nothing', async () => {
@@ -296,15 +318,87 @@ describe('History manual runs', () => {
     const user = userEvent.setup();
     render(<History now={NOW} />);
     const card = () => screen.getAllByRole('article')[0];
-    await user.click(within(card()).getByRole('button', { name: 'Add time' }));
+    await user.click(within(card()).getByRole('button', { name: 'Add details' }));
     await user.type(within(card()).getByLabelText('Minutes'), '5');
     await user.click(within(card()).getByRole('button', { name: 'Cancel' }));
     expect(loadHistory()[0].durationSec).toBe(0);
   });
 
-  it('a timed workout session has no Add time button', () => {
+  it('a timed workout session has no details button', () => {
     saveHistory([sess('a', at(11, 20, 8))]);
     render(<History now={NOW} />);
-    expect(screen.queryByRole('button', { name: /time$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /details$/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('History add an activity on a day', () => {
+  const grid = () => screen.getByLabelText('Last 4 weeks');
+  const fill = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.type(screen.getByLabelText('Activity'), name);
+  };
+
+  it('tapping an empty past day offers Add activity; an upcoming day stays disabled', async () => {
+    const user = userEvent.setup();
+    setup([]);
+    expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument();
+    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
+    expect(screen.getByRole('button', { name: 'Add activity' })).toBeInTheDocument();
+    expect(within(grid()).getByRole('button', { name: 'Sat 21 Nov: upcoming' })).toBeDisabled();
+  });
+
+  it('adds a named activity to the tapped day with time, km and a note', async () => {
+    const user = userEvent.setup();
+    setup([]);
+    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
+    await user.click(screen.getByRole('button', { name: 'Add activity' }));
+    await fill(user, 'Surfing');
+    await user.type(screen.getByLabelText('Minutes'), '90');
+    await user.type(screen.getByLabelText('Note'), 'Good swell');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const [a] = loadHistory();
+    expect(a).toMatchObject({ workoutName: 'Surfing', durationSec: 5400, note: 'Good swell', manual: true });
+    expect(new Date(a.startedAt).getDate()).toBe(11);
+    expect(within(grid()).getByRole('button', { name: /^Wed 11 Nov: 1 session/ })).toHaveAttribute('data-kind', 'activity');
+    expect(screen.getAllByRole('article')[0].textContent).toMatch(/Surfing/);
+  });
+
+  it('adds the same activity for several days from the tapped day, skipping days to come', async () => {
+    const user = userEvent.setup();
+    setup([]);
+    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
+    await user.click(screen.getByRole('button', { name: 'Add activity' }));
+    await fill(user, 'Surfing');
+    const days = screen.getByLabelText('Days');
+    await user.clear(days);
+    await user.type(days, '7');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(loadHistory().map((x) => new Date(x.startedAt).getDate()).sort((a, b) => a - b)).toEqual([11, 12, 13, 14, 15, 16, 17]);
+    for (const d of ['Wed 11', 'Tue 17']) {
+      expect(within(grid()).getByRole('button', { name: new RegExp(`^${d} Nov: 1 session`) })).toHaveAttribute('data-kind', 'activity');
+    }
+  });
+
+  it('cannot save without a name, and Cancel adds nothing', async () => {
+    const user = userEvent.setup();
+    setup([]);
+    await user.click(within(grid()).getByRole('button', { name: 'Wed 11 Nov: no sessions' }));
+    await user.click(screen.getByRole('button', { name: 'Add activity' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await fill(user, 'Yoga');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(loadHistory()).toEqual([]);
+    expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument();
+  });
+
+  it('is also offered on a day that already has sessions, and calling it Run makes an orange run', async () => {
+    const user = userEvent.setup();
+    setup([sess('a', at(11, 19, 8))]);
+    await user.click(within(grid()).getByRole('button', { name: /^Thu 19 Nov/ }));
+    await user.click(screen.getByRole('button', { name: 'Add activity' }));
+    await fill(user, 'Run');
+    await user.type(screen.getByLabelText('Kilometres'), '6');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(loadHistory().find((x) => x.manual)).toMatchObject({ workoutId: 'run', distanceKm: 6 });
+    expect(within(grid()).getByRole('button', { name: /^Thu 19 Nov: 2 sessions/ })).toHaveAttribute('data-kind', 'mixed');
   });
 });
