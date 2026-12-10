@@ -1,5 +1,5 @@
-import { update, type RunState } from '../engine/runner';
-import { addSession, sessionFromRun } from './history';
+import { summarize, update, type RunState } from '../engine/runner';
+import { addSession, MIN_LOGGED_SECONDS, sessionFromRun } from './history';
 import { isWorkout } from './library';
 
 export const ACTIVE_RUN_KEY = 'workout-timer:active-run';
@@ -56,27 +56,55 @@ function isRunState(x: unknown): x is RunState {
   );
 }
 
+function readSaved(storage: Storage | undefined): { savedAt: number; state: RunState } | null {
+  const raw = storage?.getItem(ACTIVE_RUN_KEY);
+  if (!raw) return null;
+  const saved = JSON.parse(raw) as { savedAt?: unknown; state?: unknown };
+  if (typeof saved.savedAt !== 'number' || !isRunState(saved.state)) return null;
+  // runs saved before time tracking existed have no start time: use the current segment's start
+  const st = saved.state;
+  return {
+    savedAt: saved.savedAt,
+    state: { ...st, startedAt: st.startedAt ?? st.segmentStart, pausedMs: st.pausedMs ?? 0 },
+  };
+}
+
+/** Keep a run that was left behind in the history, as far as it got (if it got anywhere). */
+function logAbandoned(saved: { savedAt: number; state: RunState }, storage: Storage | undefined): void {
+  const run = saved.state;
+  if (run.finished) return; // the runner logged it when it finished
+  const sum = summarize(run, saved.savedAt);
+  if (sum.durationSec < MIN_LOGGED_SECONDS) return;
+  // an open-ended workout has no finish line: a round done is the workout done
+  const completed = run.workout.rounds === null && sum.roundsDone > 0;
+  addSession(sessionFromRun(run, saved.savedAt, completed), storage);
+}
+
+/** Log (once) and forget a saved run that is being moved on from. */
+export function settleActiveRun(storage: Storage | undefined = defaultStorage()): void {
+  try {
+    const saved = readSaved(storage);
+    if (saved) logAbandoned(saved, storage);
+  } catch {
+    /* ignore */
+  }
+  clearActiveRun(storage);
+}
+
 /** The saved, unfinished run, or null (also null, and cleared, when it is too old or unreadable). */
 export function loadActiveRun(
   storage: Storage | undefined = defaultStorage(),
   now: number = Date.now(),
 ): RunState | null {
   try {
-    const raw = storage?.getItem(ACTIVE_RUN_KEY);
-    if (!raw) return null;
-    const saved = JSON.parse(raw) as { savedAt?: unknown; state?: unknown };
-    if (
-      typeof saved.savedAt !== 'number' ||
-      now - saved.savedAt > MAX_AGE_MS ||
-      !isRunState(saved.state) ||
-      saved.state.finished
-    ) {
+    if (!storage?.getItem(ACTIVE_RUN_KEY)) return null;
+    const saved = readSaved(storage);
+    if (!saved || now - saved.savedAt > MAX_AGE_MS || saved.state.finished) {
+      if (saved) logAbandoned(saved, storage);
       clearActiveRun(storage);
       return null;
     }
-    // runs saved before time tracking existed have no start time: use the current segment's start
-    const st = saved.state;
-    const run = { ...st, startedAt: st.startedAt ?? st.segmentStart, pausedMs: st.pausedMs ?? 0 };
+    const run = saved.state;
     if (run.pausedAt === null) {
       const fast = update(run, now);
       if (fast.state.finished) {

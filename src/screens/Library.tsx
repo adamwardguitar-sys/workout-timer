@@ -20,7 +20,7 @@ import { LogSheet } from '../components/LogSheet';
 import { NumberField } from '../components/NumberField';
 import { useHistory } from '../hooks/useHistory';
 import { useLibrary } from '../hooks/useLibrary';
-import { MODE_LABELS, dateLabel, formatDuration, formatTime, relativeDay } from '../model/format';
+import { MODE_LABELS, dateLabel, formatDuration, formatTime } from '../model/format';
 import { estimateSeconds, validateWorkout } from '../model/segments';
 import { templateFor } from '../model/templates';
 import type { Mode, Workout } from '../model/types';
@@ -55,26 +55,15 @@ function greeting(hour: number): string {
   return 'Good evening';
 }
 
-type Last = { count: number; lastAt: number };
-
-function LastDone({ last }: { last: Last }) {
-  return (
-    <div className="card-last muted">
-      Last done {relativeDay(last.lastAt, Date.now()).toLowerCase()} · {plural(last.count, 'session')}
-    </div>
-  );
-}
-
 interface CardProps {
   w: Workout;
   index: number;
   navigate: Navigate;
-  last?: Last;
   onDuplicate: () => void;
   onDelete: () => void;
 }
 
-function WorkoutCard({ w, index, navigate, last, onDuplicate, onDelete }: CardProps) {
+function WorkoutCard({ w, index, navigate, onDuplicate, onDelete }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: w.id });
   const [open, setOpen] = useState(false);
   const name = w.name.trim() || 'Untitled';
@@ -102,7 +91,6 @@ function WorkoutCard({ w, index, navigate, last, onDuplicate, onDelete }: CardPr
               </span>
             ))}
           </div>
-          {last && <LastDone last={last} />}
         </div>
         <button
           className="btn ghost icon more"
@@ -321,7 +309,6 @@ export function Library({ navigate }: { navigate: Navigate }) {
                 </span>
               ))}
             </div>
-            {stats.get(featured.id) && <LastDone last={stats.get(featured.id)!} />}
             <button
               className="btn primary huge"
               aria-label={`Quick start ${featuredName}`}
@@ -400,7 +387,6 @@ export function Library({ navigate }: { navigate: Navigate }) {
                 w={w}
                 index={i}
                 navigate={navigate}
-                last={stats.get(w.id)}
                 onDuplicate={() => lib.duplicate(w.id)}
                 onDelete={() => confirmDelete(w)}
               />

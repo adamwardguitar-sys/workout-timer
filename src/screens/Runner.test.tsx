@@ -266,6 +266,17 @@ describe('Runner resume and quit', () => {
     expect(screen.queryByRole('button', { name: 'Tap to resume' })).not.toBeInTheDocument();
   });
 
+  it('starting a workout keeps an earlier run that was left open in the history', async () => {
+    saveLibrary([interval, noPrep]);
+    saveActiveRun(startRun(noPrep, Date.now() - 20 * 60_000), undefined, Date.now() - 10 * 60_000);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<Runner id="interval" navigate={vi.fn()} sound={fakeSound()} />);
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+    const left = loadHistory().filter((x) => x.workoutId === 'noprep');
+    expect(left).toHaveLength(1);
+    expect(left[0].durationSec).toBe(10 * 60);
+  });
+
   it('Quit asks for confirmation, clears the saved run and returns to the library', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { navigate, user, start } = setup(interval);

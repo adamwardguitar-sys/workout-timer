@@ -195,17 +195,9 @@ describe('Library', () => {
       completed: true,
     });
 
-    it('shows when each workout was last done and how many times', () => {
+    it('has no last-done text under the workouts', () => {
       const [a] = loadLibrary();
-      const day = 86_400_000;
-      addSession(logged('1', a.id, Date.now() - 3 * day));
-      addSession(logged('2', a.id, Date.now() - 10 * day));
-      setup();
-      const card = screen.getByRole('button', { name: 'Full Body A' }).closest('li')!;
-      expect(within(card).getByText('Last done 3 days ago · 2 sessions')).toBeInTheDocument();
-    });
-
-    it('says nothing for a workout you have not done', () => {
+      addSession(logged('1', a.id, Date.now() - 3 * 86_400_000));
       setup();
       expect(screen.queryByText(/Last done/)).not.toBeInTheDocument();
     });

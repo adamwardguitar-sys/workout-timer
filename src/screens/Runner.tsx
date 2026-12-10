@@ -25,7 +25,7 @@ import { formatDuration, formatTime } from '../model/format';
 import { segmentsForRound, validateWorkout } from '../model/segments';
 import type { Segment } from '../model/types';
 import type { Navigate } from '../route';
-import { clearActiveRun, loadActiveRun, saveActiveRun } from '../store/activeRun';
+import { clearActiveRun, loadActiveRun, saveActiveRun, settleActiveRun } from '../store/activeRun';
 import {
   MIN_LOGGED_SECONDS,
   addSession,
@@ -190,6 +190,7 @@ export function Runner({
   function begin() {
     void sound.unlock();
     try {
+      settleActiveRun(); // an earlier run left open is kept in the history, not overwritten
       const st = startRun({ ...workout!, rounds: chosenRounds }, Date.now(), settings.beepSeconds);
       setNeedsTap(false);
       apply(st, [{ type: 'segment-start', segment: currentSegment(st) }]);
