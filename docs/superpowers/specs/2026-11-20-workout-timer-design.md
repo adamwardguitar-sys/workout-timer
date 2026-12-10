@@ -122,7 +122,7 @@ Revision 14 follow-up: the calm pass took too much off Home, so the app name row
 - **All timer workouts are Weights.** What you do, session rows and the log sheet treat every timer workout, hand-logged **Weights** and hand-logged **Kettlebells** as one Weights category (kettlebell icon, teal). Logging Weights or Kettlebells by hand makes the same Weights activity. A Weights chip sits next to Run in the log sheet.
 - **A small icon per activity** (run, kettlebell, walk, bike, swim, mountain for hiking, wave for surfing, yoga, ball for sport; a bolt for names you typed yourself), in orange / teal / violet by kind, on the log sheet chips, session rows and the What you do rows.
 - **Calendar squares carry the icon.** Each day square on Home and in History shows what was done that day (kettlebell, run, surf…); a day with more than one kind of thing (a hike and a surf, a workout and yoga) shows a four-squares multiple icon. The small orange corner mark on Home now means only a run alongside something else.
-- Home workout rows and the Up next card no longer carry the "Last done … · N sessions" line.
+- **Home is the list of saved workouts:** the "Up next" card is gone again (only a **Resume** card appears at the top while a run is waiting), and workout rows no longer carry the "Last done … · N sessions" line.
 
 ## Non-goals (v1)
 

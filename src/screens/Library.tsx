@@ -29,7 +29,7 @@ import type { Navigate } from '../route';
 import { loadActiveRun } from '../store/activeRun';
 import { makeManualRun } from '../store/history';
 import { clearCorrupt, listCorrupt } from '../store/library';
-import { activityGrid, dayKey, weekStartKey, weekSummary, workoutStats } from '../store/stats';
+import { activityGrid, dayKey, weekStartKey, weekSummary } from '../store/stats';
 import { saveTextFile } from '../util/download';
 
 const MAIN_MODES: Mode[] = ['interval', 'flow'];
@@ -144,7 +144,6 @@ export function Library({ navigate }: { navigate: Navigate }) {
     const t = setTimeout(() => setLoggedRun(null), 8_000);
     return () => clearTimeout(t);
   }, [loggedRun, runKm]);
-  const stats = workoutStats(sessions);
   const now = Date.now();
   const weekCells = activityGrid(sessions, now, 1);
   const todayKey = dayKey(now);
@@ -153,14 +152,6 @@ export function Library({ navigate }: { navigate: Navigate }) {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-
-  // "Up next": the workout you did most recently, or the first one if you have not done any yet
-  const featured = lib.workouts.reduce<Workout | undefined>((best, w) => {
-    const at = stats.get(w.id)?.lastAt ?? 0;
-    const bestAt = best ? (stats.get(best.id)?.lastAt ?? 0) : -1;
-    return at > bestAt ? w : best;
-  }, undefined);
-  const featuredName = featured ? featured.name.trim() || 'Untitled' : '';
 
   function logRun() {
     const t = Date.now();
@@ -286,7 +277,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
       {logging && <LogSheet day={todayKey} now={now} history={hist} onClose={() => setLogging(false)} />}
 
       {savedRun ? (
-        <section className="hero hero-resume" aria-label="Up next">
+        <section className="hero hero-resume" aria-label="In progress">
           <div className="eyebrow">In progress</div>
           <div className="hero-title">{savedRun.workout.name.trim() || 'Untitled'}</div>
           <button
@@ -297,31 +288,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
             Resume workout · {savedRun.workout.name.trim() || 'Untitled'}
           </button>
         </section>
-      ) : (
-        featured && (
-          <section className="hero" aria-label="Up next">
-            <div className="eyebrow">Up next</div>
-            <div className="hero-title">{featuredName}</div>
-            <div className="chips">
-              <span className="badge">{MODE_LABELS[featured.mode]}</span>
-              {chips(featured).map((c) => (
-                <span key={c} className="chip">
-                  {c}
-                </span>
-              ))}
-            </div>
-            <button
-              className="btn primary huge"
-              aria-label={`Quick start ${featuredName}`}
-              disabled={validateWorkout(featured).length > 0}
-              onClick={() => navigate({ name: 'run', id: featured.id })}
-            >
-              <Icon name="play" size={24} />
-              Start
-            </button>
-          </section>
-        )
-      )}
+      ) : null}
 
       <h2 className="sr-only">Library</h2>
 

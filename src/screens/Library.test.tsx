@@ -250,21 +250,14 @@ describe('Library', () => {
       expect(today[0].getAttribute('aria-label')).toMatch(/trained/);
     });
 
-    it('features your most recently done workout as Up next, with a quick start', async () => {
-      const [a, b] = loadLibrary();
-      addSession(logged('1', a.id, Date.now() - 5 * day));
-      addSession(logged('2', b.id, Date.now() - 1 * day));
-      const { navigate, user } = setup();
-      const hero = screen.getByRole('region', { name: 'Up next' });
-      expect(within(hero).getByText('Full Body B')).toBeInTheDocument();
-      await user.click(within(hero).getByRole('button', { name: 'Quick start Full Body B' }));
-      expect(navigate).toHaveBeenCalledWith({ name: 'run', id: b.id });
-    });
-
-    it('features the first workout when nothing has been done yet', () => {
+    it('has no Up next section: just the list of saved workouts', () => {
+      const [a] = loadLibrary();
+      addSession(logged('1', a.id, Date.now() - day));
       setup();
-      const hero = screen.getByRole('region', { name: 'Up next' });
-      expect(within(hero).getByText('Full Body A')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Up next' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Up next')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Quick start/ })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
     });
 
     it('keeps reorder, duplicate and delete behind a More button on each row', async () => {
@@ -298,11 +291,11 @@ describe('Library', () => {
       expect(container.querySelectorAll('svg').length).toBeGreaterThan(5);
     });
 
-    it('puts Resume in the hero spot when a run is waiting', () => {
+    it('still offers Resume at the top when a run is waiting', () => {
       const w = seedWorkouts()[1];
       saveActiveRun(startRun(w, Date.now()));
       setup();
-      const hero = screen.getByRole('region', { name: 'Up next' });
+      const hero = screen.getByRole('region', { name: 'In progress' });
       expect(within(hero).getByRole('button', { name: /Resume workout/ })).toBeInTheDocument();
     });
   });
