@@ -258,9 +258,21 @@ describe('Library', () => {
       expect(today[0].getAttribute('aria-label')).toMatch(/trained/);
     });
 
-    it('has no separate Up next block (the list is the list) unless a run is waiting', () => {
+    it('features your most recently done workout as Up next, with a quick start', async () => {
+      const [a, b] = loadLibrary();
+      addSession(logged('1', a.id, Date.now() - 5 * day));
+      addSession(logged('2', b.id, Date.now() - 1 * day));
+      const { navigate, user } = setup();
+      const hero = screen.getByRole('region', { name: 'Up next' });
+      expect(within(hero).getByText('Full Body B')).toBeInTheDocument();
+      await user.click(within(hero).getByRole('button', { name: 'Quick start Full Body B' }));
+      expect(navigate).toHaveBeenCalledWith({ name: 'run', id: b.id });
+    });
+
+    it('features the first workout when nothing has been done yet', () => {
       setup();
-      expect(screen.queryByRole('region', { name: 'Up next' })).not.toBeInTheDocument();
+      const hero = screen.getByRole('region', { name: 'Up next' });
+      expect(within(hero).getByText('Full Body A')).toBeInTheDocument();
     });
 
     it('keeps reorder, duplicate and delete behind a More button on each row', async () => {
@@ -276,9 +288,9 @@ describe('Library', () => {
       expect(card.classList.contains('open')).toBe(false);
     });
 
-    it('has no brand banner above the greeting', () => {
+    it('shows the app name above the greeting', () => {
       setup();
-      expect(screen.queryByText('Workout Timer')).not.toBeInTheDocument();
+      expect(screen.getByText('Workout Timer')).toBeInTheDocument();
     });
 
     it('shows an estimated time for fixed-length workouts only', () => {

@@ -114,6 +114,8 @@ Follow-up: the selected week's day-by-day sessions sit at the **bottom** of Hist
 
 Notes removed: sessions no longer take a note (no note box on the finish screen, no Add note in History, existing notes are not shown). Timer workouts are recorded by the app on their own; by hand you log runs (with km) and other activities. The `note` field stays in the data type only so older saves and backups still load.
 
+Revision 14 follow-up: the calm pass took too much off Home, so the app name row, the panel week strip, the **Up next** hero with its big Start, and the mode icon tiles with their badge and chips on each workout row are back (the More button for reorder, duplicate and delete stays). History's **Records** are now icon tiles (longest run and best pace in orange, longest session and busiest week in teal) with run distance, sessions and total time as a compact strip underneath.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

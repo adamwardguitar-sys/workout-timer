@@ -457,32 +457,18 @@ h2 { font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing:
 .btn.ghost { background: transparent; }
 .btn.primary { background: var(--accent-grad); box-shadow: none; }
 .btn.huge { box-shadow: var(--accent-glow); }
-.hero { border-radius: var(--radius); }
 .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0.85rem; font-weight: 700; }
 
 /* home */
-.home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 18px; }
-.greeting { margin-top: 0; font-weight: 700; }
 .btn.new-workout { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; }
-.week-strip { padding: 0; margin-bottom: 18px; background: none; border: 0; box-shadow: none; gap: 4px; }
-.dot { width: 32px; height: 32px; }
-.dot.trained, .dot.run-day, .dot.activity-day { box-shadow: none; }
 .log-run { margin: 0 0 22px; gap: 8px; }
 .log-run-btn { border-color: var(--hair); }
 .week-km { font-size: 0.9rem; margin-left: 4px; }
 
-.card-list { gap: 0; margin: 0 0 1rem; }
-.card { display: grid; gap: 0; padding: 14px 0; background: none; box-shadow: none; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; }
-.card-top { grid-template-columns: 1fr auto auto; gap: 6px; }
-.card-main { gap: 2px; }
-.card-title { font-size: 1.1rem; font-weight: 600; min-height: 32px; }
-.card-meta { margin-top: 0; gap: 12px; font-size: 0.85rem; }
-.card-last { font-size: 0.8rem; margin-top: 2px; }
 .btn.play { width: 48px; min-height: 48px; height: 48px; border-radius: 50%; }
 .btn.more { width: 40px; min-height: 40px; height: 40px; border: 0; color: var(--text-dim); }
-.card-foot { display: none; border-top: 0; padding-top: 6px; }
+.card-foot { display: none; }
 .card.open .card-foot { display: flex; }
-.card.dragging { background: var(--bg-2); border-radius: var(--radius-sm); }
 
 /* history */
 .week-title h2 { margin: 0; color: var(--text); font-size: 1.1rem; font-weight: 700; }
@@ -533,3 +519,26 @@ h2 { font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing:
 .fold-body { display: none; }
 .fold.open .fold-body { display: block; }
 .fold-body .day-group:first-child h2 { margin-top: 0.4rem; }
+
+/* home: brand row, panel week strip, hero and cards as before; actions stay behind More */
+.home-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-top { grid-template-columns: auto 1fr auto auto; gap: 10px; }
+.card { padding: 14px 14px 8px; }
+.card:not(.open) { padding-bottom: 14px; }
+.card.open .card-foot { display: flex; }
+
+/* records: icon tiles for the highlights, a compact strip for the totals */
+.records { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.record.tile { grid-column: span 3; display: grid; grid-template-columns: 1fr; align-content: start; gap: 2px; padding: 14px; background: var(--panel-grad), var(--panel); border: 1px solid var(--panel-edge); border-radius: var(--radius); min-width: 0; }
+.record.tile .record-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-bottom: 8px; border-radius: 10px; color: var(--accent); background: rgba(46, 230, 197, 0.12); }
+.record.tile[data-kind='run'] .record-icon { color: var(--run); background: rgba(255, 159, 67, 0.14); }
+.record.tile .record-icon .icon { margin: 0; }
+.record.tile .record-value { grid-column: auto; grid-row: auto; font-size: 1.4rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.record.tile .record-label { grid-column: auto; grid-row: auto; color: var(--text); font-size: 0.9rem; }
+.record.tile .record-sub { grid-column: auto; grid-row: auto; color: var(--text-dim); font-size: 0.8rem; overflow-wrap: anywhere; }
+.record.total { grid-column: span 2; display: grid; grid-template-columns: 1fr; gap: 0; padding: 12px 4px; text-align: center; background: none; border: 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); border-radius: 0; min-width: 0; }
+.record.total + .record.total { border-left: 1px solid var(--hair); }
+.record.total .record-value { grid-column: auto; grid-row: auto; font-size: 1.05rem; font-weight: 700; }
+.record.total .record-label { grid-column: auto; grid-row: auto; color: var(--text-dim); font-size: 0.8rem; }
+.record.tile { text-align: left; }
+.record.total + .record.total { margin-left: -10px; }

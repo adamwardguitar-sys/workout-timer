@@ -314,14 +314,20 @@ export function History({ now = Date.now() }: { now?: number }) {
             <h2>Records</h2>
             <ul className="records" aria-label="Records">
               {rec.longestRun && (
-                <li className="record">
+                <li className="record tile" data-kind="run">
+                  <span className="record-icon">
+                    <Icon name="run" size={20} />
+                  </span>
                   <div className="record-value">{formatDistance(rec.longestRun.km)}</div>
                   <div className="record-label">Longest run</div>
                   <div className="record-sub">{shortDate(rec.longestRun.at)}</div>
                 </li>
               )}
               {rec.bestPace && (
-                <li className="record">
+                <li className="record tile" data-kind="run">
+                  <span className="record-icon">
+                    <Icon name="bolt" size={20} />
+                  </span>
                   <div className="record-value">{formatPace(rec.bestPace.secPerKm)}</div>
                   <div className="record-label">Best pace</div>
                   <div className="record-sub">
@@ -330,7 +336,10 @@ export function History({ now = Date.now() }: { now?: number }) {
                 </li>
               )}
               {rec.longestSession && (
-                <li className="record">
+                <li className="record tile" data-kind="workout">
+                  <span className="record-icon">
+                    <Icon name="clock" size={20} />
+                  </span>
                   <div className="record-value">{formatDuration(rec.longestSession.seconds)}</div>
                   <div className="record-label">Longest session</div>
                   <div className="record-sub">
@@ -339,24 +348,27 @@ export function History({ now = Date.now() }: { now?: number }) {
                 </li>
               )}
               {rec.busiestWeek && (
-                <li className="record">
+                <li className="record tile" data-kind="workout">
+                  <span className="record-icon">
+                    <Icon name="chart" size={20} />
+                  </span>
                   <div className="record-value">{plural(rec.busiestWeek.sessions, 'session')}</div>
                   <div className="record-label">Busiest week</div>
                   <div className="record-sub">Week of {dateLabel(rec.busiestWeek.start)}</div>
                 </li>
               )}
               {rec.totalRunKm > 0 && (
-                <li className="record">
+                <li className="record total">
                   <div className="record-value">{formatDistance(rec.totalRunKm)}</div>
                   <div className="record-label">Run distance</div>
                 </li>
               )}
-              <li className="record">
+              <li className="record total">
                 <div className="record-value">{rec.totalSessions}</div>
                 <div className="record-label">Sessions</div>
               </li>
               {rec.totalSeconds > 0 && (
-                <li className="record">
+                <li className="record total">
                   <div className="record-value">{formatDuration(rec.totalSeconds)}</div>
                   <div className="record-label">Total time</div>
                 </li>

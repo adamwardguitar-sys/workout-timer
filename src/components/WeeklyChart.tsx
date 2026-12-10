@@ -134,7 +134,7 @@ export function WeeklyChart({ weeks, onSelect, selected }: Props) {
           })}
           {values[lastIdx] > 0 && (
             <text className="end-label" x={xOf(lastIdx) + barW / 2} y={yOf(values[lastIdx]) - 6} textAnchor="end">
-              {Math.round(values[lastIdx] * 10) / 10}
+              {unit === 'min' ? Math.round(values[lastIdx]) : Math.round(values[lastIdx] * 10) / 10}
               {unit && ` ${unit}`}
             </text>
           )}

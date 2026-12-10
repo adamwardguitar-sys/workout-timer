@@ -87,14 +87,19 @@ function WorkoutCard({ w, index, navigate, last, onDuplicate, onDelete }: CardPr
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div className="card-top">
+        <div className="mode-tile" data-mode={w.mode}>
+          <Icon name={MODE_ICONS[w.mode]} size={26} />
+        </div>
         <div className="card-main">
           <button className="card-title" onClick={() => navigate({ name: 'editor', id: w.id })}>
             {name}
           </button>
-          <div className="card-meta">
-            <span>{MODE_LABELS[w.mode]}</span>
+          <div className="chips">
+            <span className="badge">{MODE_LABELS[w.mode]}</span>
             {chips(w).map((c) => (
-              <span key={c}>{c}</span>
+              <span key={c} className="chip">
+                {c}
+              </span>
             ))}
           </div>
           {last && <LastDone last={last} />}
@@ -160,6 +165,14 @@ export function Library({ navigate }: { navigate: Navigate }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // "Up next": the workout you did most recently, or the first one if you have not done any yet
+  const featured = lib.workouts.reduce<Workout | undefined>((best, w) => {
+    const at = stats.get(w.id)?.lastAt ?? 0;
+    const bestAt = best ? (stats.get(best.id)?.lastAt ?? 0) : -1;
+    return at > bestAt ? w : best;
+  }, undefined);
+  const featuredName = featured ? featured.name.trim() || 'Untitled' : '';
+
   function logRun() {
     const t = Date.now();
     if (t - lastLog.current < 1_500) return; // a double tap is one run
@@ -210,13 +223,21 @@ export function Library({ navigate }: { navigate: Navigate }) {
   return (
     <section className="screen home">
       <header className="home-head">
+        <div className="home-top">
+          <div className="brand">
+            <span className="brand-mark">
+              <Icon name="timer" size={20} />
+            </span>
+            Workout Timer
+          </div>
+          <button className="btn icon new-workout" onClick={() => setPicking(true)}>
+            <Icon name="plus" size={22} />
+            <span className="sr-only">New workout</span>
+          </button>
+        </div>
         <div className="greeting" data-testid="greeting">
           {greeting(new Date(now).getHours())}
         </div>
-        <button className="btn icon new-workout" onClick={() => setPicking(true)}>
-          <Icon name="plus" size={22} />
-          <span className="sr-only">New workout</span>
-        </button>
       </header>
 
       <div className="week-strip" aria-label="This week">
@@ -287,7 +308,32 @@ export function Library({ navigate }: { navigate: Navigate }) {
             Resume workout · {savedRun.workout.name.trim() || 'Untitled'}
           </button>
         </section>
-      ) : null}
+      ) : (
+        featured && (
+          <section className="hero" aria-label="Up next">
+            <div className="eyebrow">Up next</div>
+            <div className="hero-title">{featuredName}</div>
+            <div className="chips">
+              <span className="badge">{MODE_LABELS[featured.mode]}</span>
+              {chips(featured).map((c) => (
+                <span key={c} className="chip">
+                  {c}
+                </span>
+              ))}
+            </div>
+            {stats.get(featured.id) && <LastDone last={stats.get(featured.id)!} />}
+            <button
+              className="btn primary huge"
+              aria-label={`Quick start ${featuredName}`}
+              disabled={validateWorkout(featured).length > 0}
+              onClick={() => navigate({ name: 'run', id: featured.id })}
+            >
+              <Icon name="play" size={24} />
+              Start
+            </button>
+          </section>
+        )
+      )}
 
       <h2 className="sr-only">Library</h2>
 

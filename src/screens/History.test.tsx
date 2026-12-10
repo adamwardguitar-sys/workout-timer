@@ -487,6 +487,20 @@ describe('History analytics', () => {
     expect(text('Run distance')).toMatch(/13 km/);
   });
 
+  it('highlights the records as tiles with an icon, and shows the totals as a compact strip', () => {
+    setup([runKm('r1', at(11, 2, 7), 25, 5), sess('a', at(11, 16, 8))]);
+    const rec = screen.getByRole('list', { name: 'Records' });
+    const tile = (label: string) => within(rec).getByText(label).closest('li')!;
+    expect(tile('Longest run').classList.contains('tile')).toBe(true);
+    expect(tile('Longest run').querySelector('svg')).not.toBeNull();
+    expect(tile('Longest run').getAttribute('data-kind')).toBe('run');
+    expect(tile('Longest session').getAttribute('data-kind')).toBe('workout');
+    for (const label of ['Run distance', 'Sessions', 'Total time']) {
+      expect(tile(label).classList.contains('total')).toBe(true);
+      expect(tile(label).querySelector('svg')).toBeNull();
+    }
+  });
+
   it('leaves out run records when there are no runs', () => {
     setup([sess('a', at(11, 19, 8))]);
     const rec = within(screen.getByRole('list', { name: 'Records' }));
