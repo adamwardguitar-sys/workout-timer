@@ -31,20 +31,24 @@ export interface DayCell {
   /** How many were other hand-logged activities (surfing, a walk…). */
   activities: number;
   seconds: number;
+  /** The distinct kinds of thing done that day (run, weights, surfing…), in the order done. */
+  icons: IconName[];
   future: boolean;
 }
 
 function dayCells(sessions: Session[], first: Date, count: number, now: number): DayCell[] {
-  const byDay = new Map<string, { count: number; seconds: number; runs: number; activities: number }>();
-  for (const s of sessions) {
+  const byDay = new Map<string, { count: number; seconds: number; runs: number; activities: number; icons: IconName[] }>();
+  for (const s of [...sessions].sort((a, b) => a.startedAt - b.startedAt)) {
     const k = dayKey(s.startedAt);
-    const cur = byDay.get(k) ?? { count: 0, seconds: 0, runs: 0, activities: 0 };
+    const cur = byDay.get(k) ?? { count: 0, seconds: 0, runs: 0, activities: 0, icons: [] };
+    const icon = categoryOf(s).icon;
     const kind = sessionKind(s);
     byDay.set(k, {
       count: cur.count + 1,
       seconds: cur.seconds + s.durationSec,
       runs: cur.runs + (kind === 'run' ? 1 : 0),
       activities: cur.activities + (kind === 'activity' ? 1 : 0),
+      icons: cur.icons.includes(icon) ? cur.icons : [...cur.icons, icon],
     });
   }
   const today = dayKey(now);
@@ -53,7 +57,7 @@ function dayCells(sessions: Session[], first: Date, count: number, now: number):
     const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
     const k = dayKey(d);
     const got = byDay.get(k);
-    cells.push({ date: k, count: got?.count ?? 0, runs: got?.runs ?? 0, activities: got?.activities ?? 0, seconds: got?.seconds ?? 0, future: k > today });
+    cells.push({ date: k, count: got?.count ?? 0, runs: got?.runs ?? 0, activities: got?.activities ?? 0, seconds: got?.seconds ?? 0, icons: got?.icons ?? [], future: k > today });
   }
   return cells;
 }

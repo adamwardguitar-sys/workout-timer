@@ -151,6 +151,22 @@ describe('History week navigation', () => {
   });
 });
 
+describe('History day squares carry an icon', () => {
+  it('shows what you did, or a multiple icon when it was more than one thing', () => {
+    setup([
+      sess('a', at(11, 16, 8)),
+      { ...makeActivity('Surfing', at(11, 17, 8)), durationSec: 1800 },
+      { ...makeActivity('Hiking', at(11, 18, 8)), durationSec: 1800 },
+      { ...makeActivity('Surfing', at(11, 18, 12)), durationSec: 1800 },
+    ]);
+    const icon = (name: RegExp) => screen.getByRole('button', { name }).querySelector('svg')?.getAttribute('data-icon');
+    expect(icon(/^Mon 16 Nov/)).toBe('kettlebell');
+    expect(icon(/^Tue 17 Nov/)).toBe('surf');
+    expect(icon(/^Wed 18 Nov: 2 sessions/)).toBe('multi');
+    expect(screen.getByRole('button', { name: /^Thu 19 Nov: no sessions/ }).querySelector('svg')).toBeNull();
+  });
+});
+
 describe('History log a day', () => {
   it('tapping a day opens the sheet for it, and what you pick shows up straight away', async () => {
     const { user } = setup([sess('a', at(11, 20, 8))]);

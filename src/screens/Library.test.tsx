@@ -326,6 +326,15 @@ describe('Home logging other things and km run', () => {
     expect(today.classList.contains('activity-day')).toBe(true);
   });
 
+  it('shows an icon for what you did on each day, and a multiple icon for several things', async () => {
+    addSession({ ...makeActivity('Hiking', Date.now() - 1000), id: 'h1', durationSec: 600 });
+    addSession({ ...makeActivity('Surfing', Date.now() - 2000), id: 's1', durationSec: 600 });
+    render(<Library navigate={() => {}} />);
+    const days = within(screen.getByLabelText('This week')).getAllByRole('img');
+    const today = days.find((d) => /\(today\)/.test(d.getAttribute('aria-label') ?? ''))!;
+    expect(today.querySelector('svg')?.getAttribute('data-icon')).toBe('multi');
+  });
+
   it('shows the km run this week beside Log run, only once there are some', async () => {
     const user = userEvent.setup();
     render(<Library navigate={() => {}} />);

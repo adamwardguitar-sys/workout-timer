@@ -196,6 +196,27 @@ describe('activityMix', () => {
   });
 });
 
+describe('day cells know what was done', () => {
+  it('lists each distinct kind of thing once, in the order done', () => {
+    const grid = activityGrid(
+      [
+        sess('a', at(11, 17, 8)),
+        sess('b', at(11, 17, 9), 600, 'w2'), // two timer workouts: still one Weights
+        { ...surf('h', at(11, 18, 8), 600), workoutId: 'activity:hiking', workoutName: 'Hiking' },
+        surf('s', at(11, 18, 12), 600),
+        run('r', at(11, 19, 8), 600),
+      ],
+      NOW,
+      1,
+    );
+    const icons = (d: string) => grid.find((c) => c.date === d)!.icons;
+    expect(icons('2026-11-16')).toEqual([]);
+    expect(icons('2026-11-17')).toEqual(['kettlebell']);
+    expect(icons('2026-11-18')).toEqual(['hike', 'surf']);
+    expect(icons('2026-11-19')).toEqual(['run']);
+  });
+});
+
 describe('activityMix weights', () => {
   it('folds timer workouts and hand-logged weights into one Weights row', () => {
     const mix = activityMix([

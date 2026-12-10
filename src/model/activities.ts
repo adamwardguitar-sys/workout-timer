@@ -70,3 +70,8 @@ export function categoryOf(s: Session): Category {
   if (sessionKind(s) === 'workout') return { key: 'weights', name: 'Weights', icon: 'kettlebell' };
   return { key: s.workoutId, name: s.workoutName, icon: activityIcon(s.workoutName) };
 }
+
+/** The icon for a calendar day: what you did, or a multiple icon when it was several things. */
+export function dayIcon(icons: IconName[]): IconName | undefined {
+  return icons.length === 0 ? undefined : icons.length === 1 ? icons[0] : 'multi';
+}

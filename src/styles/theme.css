@@ -550,3 +550,10 @@ h2 { font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing:
 .pick[data-kind='run'] .icon { color: var(--run); }
 .pick[data-kind='workout'] .icon { color: var(--accent); }
 .pick[aria-pressed='true'] .icon { color: inherit; }
+
+/* ---- icons inside the calendar squares ---- */
+.cell { display: grid; place-items: center; color: var(--text); }
+.cell .icon { margin: 0; }
+.cell[data-level='3'] { color: var(--accent-ink); }
+.cell[data-kind='run'][data-level='3'] { color: #2b1600; }
+.cell[data-kind='activity'][data-level='3'] { color: #1c1040; }

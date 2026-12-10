@@ -1,4 +1,4 @@
-import { ACTIVITY_TYPES, activityIcon, categoryOf, hasDistance, recentActivityNames } from './activities';
+import { ACTIVITY_TYPES, activityIcon, categoryOf, dayIcon, hasDistance, recentActivityNames } from './activities';
 import { makeActivity, makeManualRun, type Session } from '../store/history';
 
 describe('activity types', () => {
@@ -63,5 +63,13 @@ describe('activityIcon', () => {
     expect(activityIcon('running')).toBe('run');
     expect(activityIcon('SURFING')).toBe('surf');
     expect(activityIcon('Padel')).toBe('bolt');
+  });
+});
+
+describe('dayIcon', () => {
+  it('is nothing for an empty day, the icon for one kind of thing, and a multiple icon for several', () => {
+    expect(dayIcon([])).toBeUndefined();
+    expect(dayIcon(['surf'])).toBe('surf');
+    expect(dayIcon(['hike', 'surf'])).toBe('multi');
   });
 });

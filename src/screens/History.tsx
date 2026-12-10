@@ -7,7 +7,7 @@ import { WeeklyChart } from '../components/WeeklyChart';
 import { WeightFields } from '../components/WeightFields';
 import { useHistory } from '../hooks/useHistory';
 import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay, shortDate } from '../model/format';
-import { categoryOf } from '../model/activities';
+import { categoryOf, dayIcon } from '../model/activities';
 import { paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
 import { loadSettings } from '../store/settings';
 import { activityMix, exerciseProgress, groupByDay, records, shiftWeek, weekStartKey, weekSummary, weeklyTotals, type DayCell } from '../store/stats';
@@ -264,7 +264,9 @@ export function History({ now = Date.now() }: { now?: number }) {
               aria-label={`${dateLabel(c.date)}: ${
                 c.future ? 'upcoming' : c.count === 0 ? 'no sessions' : `${plural(c.count, 'session')}, ${formatDuration(c.seconds)}`
               }`}
-            />
+            >
+              {dayIcon(c.icons) && <Icon name={dayIcon(c.icons)!} size={18} />}
+            </button>
           ))}
         </div>
         <div className="stats">

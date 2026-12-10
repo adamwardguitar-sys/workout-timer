@@ -20,6 +20,7 @@ import { LogSheet } from '../components/LogSheet';
 import { NumberField } from '../components/NumberField';
 import { useHistory } from '../hooks/useHistory';
 import { useLibrary } from '../hooks/useLibrary';
+import { dayIcon } from '../model/activities';
 import { MODE_LABELS, dateLabel, formatDuration, formatTime } from '../model/format';
 import { estimateSeconds, validateWorkout } from '../model/segments';
 import { templateFor } from '../model/templates';
@@ -233,7 +234,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
           const isToday = c.date === todayKey;
           const runOnly = c.count > 0 && c.runs === c.count;
           const activityOnly = c.count > 0 && c.activities === c.count;
-          const mixed = c.count > 0 && !runOnly && !activityOnly && c.runs + c.activities > 0;
+          const mixed = c.count > 0 && !runOnly && c.runs > 0; // a run alongside something else
           const state = runOnly ? 'run' : activityOnly ? 'activity' : mixed ? 'trained, run' : c.count > 0 ? 'trained' : c.future ? 'upcoming' : 'no session';
           return (
             <div key={c.date} className="week-day">
@@ -242,7 +243,7 @@ export function Library({ navigate }: { navigate: Navigate }) {
                 className={`dot${c.count > 0 ? ' trained' : ''}${runOnly ? ' run-day' : ''}${activityOnly ? ' activity-day' : ''}${isToday ? ' today' : ''}${c.future ? ' future' : ''}`}
                 aria-label={`${dateLabel(c.date)}: ${state}${isToday ? ' (today)' : ''}`}
               >
-                {runOnly ? <Icon name="run" size={18} /> : activityOnly ? <Icon name="bolt" size={16} /> : c.count > 0 && <Icon name="play" size={12} />}
+                {dayIcon(c.icons) && <Icon name={dayIcon(c.icons)!} size={18} />}
                 {mixed && <span className="run-badge" />}
               </div>
               <span className={isToday ? 'letter today' : 'letter'}>{WEEKDAY_LETTERS[i]}</span>
