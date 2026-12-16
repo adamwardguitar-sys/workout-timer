@@ -1,13 +1,12 @@
 import { newId } from '../model/id';
 import type { Step, Workout } from '../model/types';
 
-const tap = (label: string, reps?: number, weighted?: boolean): Step => ({
+const tap = (label: string, reps?: number): Step => ({
   id: newId(),
   label,
   kind: 'tap',
   role: 'work',
   ...(reps !== undefined ? { reps } : {}),
-  ...(weighted ? { weighted: true } : {}),
 });
 
 function flow(name: string, steps: Step[]): Workout {
@@ -48,18 +47,6 @@ export const FULL_BODY_B = [
   'Weighted Crunches',
 ];
 
-/** Which exercises use a weight, so "Track weight" starts ticked for them. */
-export const WEIGHTED_A = ['Flat Bench', 'B Stance RDL', 'KB Shoulder Press', 'Goblet Squat', 'Bicep Curls'];
-export const WEIGHTED_B = [
-  'Offset Squats',
-  '1 Arm Rows',
-  'Thrusters',
-  'Single RDL',
-  'KB Shoulder Press',
-  'High Pulls',
-  'Horn Curls',
-  'Weighted Crunches',
-];
 export const ATHENIAN_LABELS = [
   'Rows',
   'Squats',
@@ -71,10 +58,9 @@ export const ATHENIAN_LABELS = [
   'Push Presses',
   'Press Ups',
 ];
-export const WEIGHTED_ATHENIAN = ATHENIAN_LABELS.slice(0, 8);
 
 /** An exercise list: 40s on, 20s off through the list once. */
-function exerciseList(name: string, labels: string[], weighted: string[]): Workout {
+function exerciseList(name: string, labels: string[]): Workout {
   return {
     id: newId(),
     name,
@@ -86,7 +72,6 @@ function exerciseList(name: string, labels: string[], weighted: string[]): Worko
       kind: 'timed',
       role: 'work',
       seconds: 40,
-      ...(weighted.includes(label) ? { weighted: true } : {}),
     })),
     rounds: 1,
     restBetweenRounds: 0,
@@ -99,26 +84,26 @@ function exerciseList(name: string, labels: string[], weighted: string[]): Worko
  * All on one page, tap once per round, 2:30 rest, you pick the rounds.
  */
 export function fullBodyBlast(): Workout {
-  const rows: [string, number, boolean][] = [
-    ['KB Clean & Press 14kg, each arm', 5, false],
-    ['KB Swings 20kg', 20, false],
-    ['Goblet Squats 20kg', 12, false],
-    ['Bench Press', 10, true],
-    ['One-Arm Rows, each arm', 10, true],
-    ['Dumbbell RDL', 12, true],
-    ['Bicep Curls', 12, true],
-    ['Thrusters', 10, true],
+  const rows: [string, number][] = [
+    ['KB Clean & Press 14kg, each arm', 5],
+    ['KB Swings 20kg', 20],
+    ['Goblet Squats 20kg', 12],
+    ['Bench Press', 10],
+    ['One-Arm Rows, each arm', 10],
+    ['Dumbbell RDL', 12],
+    ['Bicep Curls', 12],
+    ['Thrusters', 10],
   ];
-  return { ...flow('Full Body Blast', rows.map(([label, reps, weighted]) => tap(label, reps, weighted))), restBetweenRounds: 150 };
+  return { ...flow('Full Body Blast', rows.map(([label, reps]) => tap(label, reps))), restBetweenRounds: 150 };
 }
 
 export function seedWorkouts(): Workout[] {
   return [
-    exerciseList('Full Body A', FULL_BODY_A, WEIGHTED_A),
-    exerciseList('Full Body B', FULL_BODY_B, WEIGHTED_B),
+    exerciseList('Full Body A', FULL_BODY_A),
+    exerciseList('Full Body B', FULL_BODY_B),
     flow(
       'Kettlebell Rounds (Athenian Complex)',
-      ATHENIAN_LABELS.map((label, i) => tap(label, i === 8 ? 10 : 5, WEIGHTED_ATHENIAN.includes(label))),
+      ATHENIAN_LABELS.map((label, i) => tap(label, i === 8 ? 10 : 5)),
     ),
   ];
 }

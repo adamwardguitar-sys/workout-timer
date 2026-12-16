@@ -3,12 +3,8 @@ import { validateWorkout } from '../model/segments';
 import type { Workout } from '../model/types';
 import { isSession, type Session } from './history';
 import {
-  ATHENIAN_LABELS,
   FULL_BODY_A,
   FULL_BODY_B,
-  WEIGHTED_A,
-  WEIGHTED_ATHENIAN,
-  WEIGHTED_B,
   fullBodyBlast,
   seedWorkouts,
 } from './seed';
@@ -28,8 +24,7 @@ function isStep(x: unknown): boolean {
     (s.kind === 'timed' || s.kind === 'tap') &&
     (s.role === 'work' || s.role === 'rest') &&
     optNum(s.seconds) &&
-    optNum(s.reps) &&
-    (s.weighted === undefined || typeof s.weighted === 'boolean')
+    optNum(s.reps)
   );
 }
 
@@ -127,7 +122,7 @@ function writeFlags(flags: string[], storage: Storage | undefined): void {
   }
 }
 
-const ALL_MIGRATIONS = ['prep-30', 'weights-1'];
+const ALL_MIGRATIONS = ['prep-30'];
 
 /** Runs `fix` over the library the first time only, so a later choice of yours is never undone. */
 function runOnce(
@@ -151,28 +146,11 @@ function markAllMigrated(storage: Storage | undefined): void {
 /** The default get-ready went from 10s to 30s: move workouts still on the old default. */
 const fixPrep30 = (ws: Workout[]): Workout[] => ws.map((w) => (w.prepSeconds === 10 ? { ...w, prepSeconds: 30 } : w));
 
-const SEED_WEIGHTS: Record<string, { labels: string[]; weighted: string[] }> = {
-  'Full Body A': { labels: FULL_BODY_A, weighted: WEIGHTED_A },
-  'Full Body B': { labels: FULL_BODY_B, weighted: WEIGHTED_B },
-  'Kettlebell Rounds (Athenian Complex)': { labels: ATHENIAN_LABELS, weighted: WEIGHTED_ATHENIAN },
-};
-
-/** Tick "Track weight" on the starter workouts' weighted exercises (only where you have not chosen). */
-function fixWeights(ws: Workout[]): Workout[] {
-  return ws.map((w) => {
-    const seed = SEED_WEIGHTS[w.name];
-    if (!seed || w.steps.length !== seed.labels.length || !w.steps.every((s, i) => s.label === seed.labels[i])) return w;
-    const steps = w.steps.map((s) => (s.weighted === undefined && seed.weighted.includes(s.label) ? { ...s, weighted: true } : s));
-    return steps.some((s, i) => s !== w.steps[i]) ? { ...w, steps } : w;
-  });
-}
-
 function upgrade(ws: Workout[], storage: Storage | undefined): Workout[] {
   const a = migrateOldSeeds(ws);
   const b = runOnce('prep-30', a.workouts, storage, fixPrep30);
-  const c = runOnce('weights-1', b.workouts, storage, fixWeights);
-  if (a.changed || b.changed || c.changed) saveLibrary(c.workouts, storage);
-  return c.workouts;
+  if (a.changed || b.changed) saveLibrary(b.workouts, storage);
+  return b.workouts;
 }
 
 export interface CorruptEntry {

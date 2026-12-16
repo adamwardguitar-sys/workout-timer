@@ -38,7 +38,7 @@ describe('Settings controls', () => {
     await user.click(screen.getByLabelText('Keep screen awake'));
     fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '0.4' } });
     await user.selectOptions(screen.getByLabelText('Countdown beeps'), '5');
-    expect(loadSettings()).toEqual({ sound: false, vibrate: false, keepAwake: false, volume: 0.4, beepSeconds: 5, weightUnit: 'kg' });
+    expect(loadSettings()).toEqual({ sound: false, vibrate: false, keepAwake: false, volume: 0.4, beepSeconds: 5 });
   });
 
   it('Back returns to the library', async () => {
@@ -66,12 +66,11 @@ describe('Settings icons', () => {
   });
 });
 
-describe('Settings weight unit', () => {
-  it('defaults to kg and can be switched to lb', async () => {
-    const { user } = setup();
-    expect(screen.getByLabelText('Weight unit')).toHaveValue('kg');
-    await user.selectOptions(screen.getByLabelText('Weight unit'), 'lb');
-    expect(loadSettings().weightUnit).toBe('lb');
+describe('Settings has no weight unit', () => {
+  it('offers no units section', () => {
+    setup();
+    expect(screen.queryByLabelText('Weight unit')).not.toBeInTheDocument();
+    expect(screen.queryByText('Units')).not.toBeInTheDocument();
   });
 });
 

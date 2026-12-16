@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { cueFor } from '../audio/cues';
 import { Icon } from '../components/Icon';
 import { NumberField } from '../components/NumberField';
-import { WeightFields } from '../components/WeightFields';
 import { createSound, type Sound } from '../audio/sound';
 import {
   adjustSeconds,
@@ -31,10 +30,7 @@ import {
   addSession,
   loadHistory,
   sessionFromRun,
-  setWeights,
-  trackedExercises,
 } from '../store/history';
-import { lastWeights } from '../store/stats';
 import { loadSettings } from '../store/settings';
 
 function nextSegment(run: RunState): Segment | undefined {
@@ -86,7 +82,6 @@ export function Runner({
   const [needsTap, setNeedsTap] = useState(run !== null);
   const [, setFrame] = useState(0);
   const [startError, setStartError] = useState<string | null>(null);
-  const [weightValues, setWeightValues] = useState<Record<string, number | undefined>>({});
   // rounds picked on the start screen for this run only ('saved' = use the workout's own setting)
   const [roundsChoice, setRoundsChoice] = useState<number | null | 'saved'>('saved');
 
@@ -98,24 +93,6 @@ export function Runner({
     sound.setVibrate(settings.vibrate);
   }, [sound, settings]);
 
-  /** Start the weights from what you lifted last time (same unit), and save that with the session. */
-  function startWeights(finished: RunState, sessionId: string) {
-    const tracked = trackedExercises(finished.workout);
-    if (tracked.length === 0) return;
-    const last = lastWeights(loadHistory());
-    const values: Record<string, number | undefined> = {};
-    for (const ex of tracked) {
-      const w = last.get(ex.toLowerCase());
-      if (w && w.unit === settings.weightUnit) values[ex] = w.value;
-    }
-    setWeightValues(values);
-    setWeights(
-      sessionId,
-      tracked.filter((ex) => values[ex] !== undefined).map((ex) => ({ exercise: ex, value: values[ex]! })),
-      settings.weightUnit,
-    );
-  }
-
   function apply(next: RunState, events: RunEvent[] = []) {
     const wasFinished = runRef.current?.finished ?? false;
     runRef.current = next;
@@ -123,9 +100,7 @@ export function Runner({
     if (next.finished) {
       clearActiveRun();
       if (!wasFinished) {
-        const session = sessionFromRun(next, Date.now());
-        addSession(session);
-        startWeights(next, session.id);
+        addSession(sessionFromRun(next, Date.now()));
       }
     } else {
       saveActiveRun(next);
@@ -272,16 +247,6 @@ export function Runner({
   // ---- finished ----
   if (run.finished) {
     const sum = summarize(run, Date.now());
-    const sessionId = `${run.workout.id}-${run.startedAt}`;
-    const tracked = trackedExercises(run.workout);
-    const saveWeights = (values: Record<string, number | undefined>) => {
-      setWeightValues(values);
-      setWeights(
-        sessionId,
-        tracked.filter((ex) => values[ex] !== undefined).map((ex) => ({ exercise: ex, value: values[ex]! })),
-        settings.weightUnit,
-      );
-    };
     return (
       <section className="screen run-done">
         <h1>Workout complete</h1>
@@ -307,18 +272,6 @@ export function Runner({
             )}
           </div>
           <p className="muted">Saved to history ✓</p>
-          {tracked.length > 0 && (
-            <div className="weights">
-              <h2>Weights</h2>
-              <WeightFields
-                exercises={tracked}
-                values={weightValues}
-                unit={settings.weightUnit}
-                onChange={(ex, v) => saveWeights({ ...weightValues, [ex]: v })}
-                onFillAll={(v) => saveWeights(Object.fromEntries(tracked.map((ex) => [ex, v])))}
-              />
-            </div>
-          )}
         </div>
         <button className="btn primary huge" onClick={() => navigate({ name: 'library' })}>
           Back to library

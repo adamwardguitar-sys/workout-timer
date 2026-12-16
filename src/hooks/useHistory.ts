@@ -7,11 +7,8 @@ import {
   removeSession,
   replaceSessions,
   setDetails,
-  setWeights,
-  type ExerciseWeight,
   type SessionDetails,
   type Session,
-  type WeightUnit,
 } from '../store/history';
 
 export interface HistoryApi {
@@ -21,7 +18,6 @@ export interface HistoryApi {
   replace(removeIds: string[], add: Session[]): void;
   remove(id: string): void;
   details(id: string, d: SessionDetails): void;
-  weights(id: string, list: ExerciseWeight[], unit: WeightUnit): void;
 }
 
 /** The store functions write to storage immediately, so nothing is lost if the screen changes. */
@@ -39,9 +35,5 @@ export function useHistory(): HistoryApi {
   const replace = useCallback((ids: string[], add: Session[]) => setSessions(replaceSessions(ids, add)), []);
   const remove = useCallback((id: string) => setSessions(removeSession(id)), []);
   const details = useCallback((id: string, d: SessionDetails) => setSessions(setDetails(id, d)), []);
-  const weights = useCallback(
-    (id: string, list: ExerciseWeight[], unit: WeightUnit) => setSessions(setWeights(id, list, unit)),
-    [],
-  );
-  return { sessions, add, addMany, replace, remove, details, weights };
+  return { sessions, add, addMany, replace, remove, details };
 }

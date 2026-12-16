@@ -1,4 +1,4 @@
-import { activityGrid, activityMix, exerciseProgress, groupByDay, lastWeights, records, shiftWeek, thisWeek, weekStartKey, weekSummary, weeklyTotals, workoutStats } from './stats';
+import { activityGrid, activityMix, groupByDay, records, shiftWeek, thisWeek, weekStartKey, weekSummary, weeklyTotals, workoutStats } from './stats';
 import type { Session } from './history';
 
 // Local-time dates so the tests do not depend on the machine's timezone.
@@ -80,48 +80,6 @@ describe('groupByDay', () => {
     const groups = groupByDay(list);
     expect(groups.map((g) => g.date)).toEqual(['2026-11-20', '2026-11-18']);
     expect(groups[0].sessions.map((s) => s.id)).toEqual(['c', 'b']);
-  });
-});
-
-describe('weights', () => {
-  const w = (id: string, startedAt: number, weights: { exercise: string; value: number }[], unit: 'kg' | 'lb' = 'kg'): Session => ({
-    ...sess(id, startedAt),
-    weights,
-    unit,
-  });
-  const list = [
-    w('a', at(11, 2), [{ exercise: 'Goblet Squat', value: 12 }, { exercise: 'Flat Bench', value: 20 }]),
-    w('b', at(11, 9), [{ exercise: 'goblet squat', value: 16 }]),
-    w('c', at(11, 16), [{ exercise: 'Goblet Squat', value: 16 }, { exercise: 'Flat Bench', value: 20 }]),
-    sess('no-weights', at(11, 18)),
-  ];
-
-  it('lastWeights gives the most recent weight per exercise, ignoring case', () => {
-    const m = lastWeights(list);
-    expect(m.get('goblet squat')).toMatchObject({ value: 16, unit: 'kg', at: at(11, 16) });
-    expect(m.get('flat bench')).toMatchObject({ value: 20 });
-    expect(m.get('chin ups')).toBeUndefined();
-  });
-
-  it('exerciseProgress shows the latest weight and the last different one, most recent exercise first', () => {
-    const p = exerciseProgress(list);
-    expect(p.map((x) => x.exercise)).toEqual(['Goblet Squat', 'Flat Bench']);
-    expect(p[0].latest).toMatchObject({ value: 16, at: at(11, 16) });
-    expect(p[0].previous).toMatchObject({ value: 12, at: at(11, 2) });
-    expect(p[1].previous).toBeUndefined(); // 20 both times
-  });
-
-  it('exerciseProgress includes every logged point, oldest first, in the latest unit', () => {
-    const p = exerciseProgress(list);
-    expect(p[0].points.map((x) => x.value)).toEqual([12, 16, 16]);
-    expect(p[0].points.map((x) => x.at)).toEqual([at(11, 2), at(11, 9), at(11, 16)]);
-    const mixed = [w('a', at(11, 2), [{ exercise: 'Row', value: 40 }], 'lb'), w('b', at(11, 9), [{ exercise: 'Row', value: 20 }], 'kg'), w('c', at(11, 16), [{ exercise: 'Row', value: 22 }], 'kg')];
-    expect(exerciseProgress(mixed)[0].points.map((x) => x.value)).toEqual([20, 22]);
-  });
-
-  it('does not compare weights across different units', () => {
-    const mixed = [w('a', at(11, 2), [{ exercise: 'Row', value: 40 }], 'lb'), w('b', at(11, 9), [{ exercise: 'Row', value: 20 }], 'kg')];
-    expect(exerciseProgress(mixed)[0].previous).toBeUndefined();
   });
 });
 

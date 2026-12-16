@@ -142,17 +142,6 @@ function StepRow({ step, n, amrap, advanced, locked, onChange, onRemove }: RowPr
               onChange={(reps) => set({ reps })}
             />
           )}
-          {step.role === 'work' && (
-            <label className="check track-weight">
-              <input
-                type="checkbox"
-                aria-label={`Step ${n} track weight`}
-                checked={!!step.weighted}
-                onChange={(e) => set({ weighted: e.target.checked })}
-              />
-              Track weight
-            </label>
-          )}
           {amrap && step.kind === 'timed' && (
             <label className="check">
               <input

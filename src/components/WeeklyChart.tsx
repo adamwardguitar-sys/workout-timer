@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatDistance, formatDuration, shortDate } from '../model/format';
 import type { WeekTotal } from '../store/stats';
-import { niceScale } from './WeightChart';
+import { niceScale } from './niceScale';
 
 type Metric = 'time' | 'sessions' | 'km';
 

@@ -246,99 +246,19 @@ describe('History sessions fold at the bottom', () => {
   });
 });
 
-describe('History weights', () => {
-  const tracked = ['Goblet Squat', 'Bicep Curls'];
-  const wlist = [
-    sess('old', at(11, 2, 8), { tracked, weights: [{ exercise: 'Goblet Squat', value: 12 }], unit: 'kg' }),
-    sess('mid', at(11, 16, 8), { tracked, weights: [{ exercise: 'Goblet Squat', value: 16 }, { exercise: 'Bicep Curls', value: 8 }], unit: 'kg' }),
-    sess('new', at(11, 19, 8), { tracked }),
-    sess('plain', at(11, 18, 8)),
+describe('History has no weight tracking', () => {
+  // sessions saved by an earlier version still carry weights; they load, and nothing shows them
+  const old = [
+    sess('old', at(11, 2, 8), { tracked: ['Goblet Squat'], weights: [{ exercise: 'Goblet Squat', value: 12 }], unit: 'kg' } as Partial<Session>),
+    sess('new', at(11, 19, 8), { tracked: ['Goblet Squat'] } as Partial<Session>),
   ];
 
-  it('shows the weights on a session and offers to add or edit them only where exercises are tracked', () => {
-    setup(wlist);
-    const items = screen.getAllByRole('article');
-    const byName = (id: string) => items[wlist.map((x) => x.id).sort((a, b) => 0).indexOf(id)];
-    void byName;
-    expect(screen.getByText('Goblet Squat 16 kg · Bicep Curls 8 kg')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Edit weights' })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Add weights' })).toHaveLength(1);
-  });
-
-  it('adds weights to a session', async () => {
-    const { user } = setup(wlist);
-    await user.click(screen.getByRole('button', { name: 'Add weights' }));
-    await user.type(screen.getByLabelText('Weight for Goblet Squat'), '18');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(loadHistory().find((x) => x.id === 'new')?.weights).toEqual([{ exercise: 'Goblet Squat', value: 18 }]);
-    expect(loadHistory().find((x) => x.id === 'new')?.unit).toBe('kg');
-  });
-
-  it('uses the unit from settings when saving', async () => {
-    saveSettings({ ...DEFAULT_SETTINGS, weightUnit: 'lb' });
-    const { user } = setup(wlist);
-    await user.click(screen.getByRole('button', { name: 'Add weights' }));
-    await user.type(screen.getByLabelText('Weight for Goblet Squat'), '40');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(loadHistory().find((x) => x.id === 'new')?.unit).toBe('lb');
-  });
-
-  it('lists each exercise with its latest weight and how it changed', () => {
-    setup(wlist);
-    const section = screen.getByRole('region', { name: 'Exercise weights' });
-    expect(within(section).getByText('Goblet Squat')).toBeInTheDocument();
-    expect(within(section).getByText('16 kg')).toBeInTheDocument();
-    expect(within(section).getByText(/up from 12 kg/)).toBeInTheDocument();
-    expect(within(section).getByText('Bicep Curls')).toBeInTheDocument();
-    expect(within(section).getByText(/first logged/)).toBeInTheDocument();
-  });
-
-  it('has no weights section when nothing was logged', () => {
-    setup([sess('a', at(11, 19))]);
+  it('still loads old sessions, with no weights, no Add weights and no Exercise weights section', () => {
+    setup(old);
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Goblet Squat 12/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /weights/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Exercise weights' })).not.toBeInTheDocument();
-  });
-
-  it('tapping an exercise with more than one logged weight shows its chart, and tapping again hides it', async () => {
-    const { user } = setup(wlist);
-    const row = screen.getByRole('button', { name: /Goblet Squat/ });
-    expect(row).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('group', { name: /Goblet Squat weight over time/ })).not.toBeInTheDocument();
-    await user.click(row);
-    expect(row).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('group', { name: /Goblet Squat weight over time: 12 kg on 2 Nov to 16 kg on 16 Nov, 2 sessions/ })).toBeInTheDocument();
-    await user.click(row);
-    expect(screen.queryByRole('group', { name: /Goblet Squat weight over time/ })).not.toBeInTheDocument();
-  });
-
-  it('an exercise logged only once has nothing to chart yet', () => {
-    setup(wlist);
-    expect(screen.queryByRole('button', { name: /Bicep Curls/ })).not.toBeInTheDocument();
-  });
-
-  it('only one chart is open at a time', async () => {
-    const many = [
-      sess('a', at(11, 2, 8), { tracked: ['X', 'Y'], weights: [{ exercise: 'X', value: 1 }, { exercise: 'Y', value: 5 }], unit: 'kg' }),
-      sess('b', at(11, 9, 8), { tracked: ['X', 'Y'], weights: [{ exercise: 'X', value: 2 }, { exercise: 'Y', value: 6 }], unit: 'kg' }),
-    ];
-    const { user } = setup(many);
-    await user.click(screen.getByRole('button', { name: /^X/ }));
-    await user.click(screen.getByRole('button', { name: /^Y/ }));
-    expect(screen.queryByRole('group', { name: /^X weight/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('group', { name: /^Y weight/ })).toBeInTheDocument();
-  });
-});
-
-describe('History expandable rows use an icon, not words', () => {
-  it('an exercise row with a chart has a chevron and no "Show trend" text', async () => {
-    const tracked = ['Goblet Squat'];
-    saveHistory([
-      sess('a', at(11, 2, 8), { tracked, weights: [{ exercise: 'Goblet Squat', value: 12 }], unit: 'kg' }),
-      sess('b', at(11, 9, 8), { tracked, weights: [{ exercise: 'Goblet Squat', value: 16 }], unit: 'kg' }),
-    ]);
-    render(<History now={NOW} />);
-    const row = screen.getByRole('button', { name: /Goblet Squat/ });
-    expect(row.querySelector('svg')).not.toBeNull();
-    expect(row.textContent).not.toMatch(/trend/i);
   });
 });
 

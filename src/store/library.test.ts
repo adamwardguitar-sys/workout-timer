@@ -10,7 +10,7 @@ import {
   parseImport,
   saveLibrary,
 } from './library';
-import { FULL_BODY_A, FULL_BODY_B, WEIGHTED_A, WEIGHTED_ATHENIAN, WEIGHTED_B, fullBodyBlast, seedWorkouts } from './seed';
+import { FULL_BODY_A, FULL_BODY_B, fullBodyBlast, seedWorkouts } from './seed';
 import type { Workout } from '../model/types';
 import type { Session } from './history';
 import { validateWorkout } from '../model/segments';
@@ -156,42 +156,17 @@ describe('30 second get-ready default', () => {
   });
 });
 
-describe('weight tracking on the starter workouts', () => {
-  const flagged = (w: Workout) => w.steps.filter((x) => x.weighted).map((x) => x.label);
-
-  it('marks the exercises that use a weight', () => {
-    const [a, b, c] = seedWorkouts();
-    expect(flagged(a)).toEqual(WEIGHTED_A);
-    expect(flagged(b)).toEqual(WEIGHTED_B);
-    expect(flagged(c)).toEqual(WEIGHTED_ATHENIAN);
-    expect(WEIGHTED_A).toContain('Goblet Squat');
-    expect(WEIGHTED_A).not.toContain('Chin Ups');
-    expect(WEIGHTED_ATHENIAN).not.toContain('Press Ups');
+describe('no weight tracking', () => {
+  it('the starter workouts carry no weight flags', () => {
+    for (const w of seedWorkouts()) expect(w.steps.some((x) => 'weighted' in x)).toBe(false);
   });
 
-  const stripFlags = (w: Workout): Workout => ({ ...w, steps: w.steps.map(({ weighted: _w, ...rest }) => (void _w, rest)) });
-
-  it('adds them once to untouched starter workouts you already have, and respects a later change', () => {
-    const st = memStorage({ [MIGRATIONS_KEY]: '["prep-30"]' });
-    const seeds = seedWorkouts().map(stripFlags);
-    const mine = { ...stripFlags(seedWorkouts()[0]), id: 'mine', name: 'My own workout' };
-    saveLibrary([...seeds, mine], st);
-    const ws = loadLibrary(st);
-    expect(flagged(ws[0])).toEqual(WEIGHTED_A);
-    expect(flagged(ws[2])).toEqual(WEIGHTED_ATHENIAN);
-    expect(flagged(ws[3])).toEqual([]); // other workouts are left alone
-    // you untick one: it must stay unticked
-    const edited = ws.map((w, i) => (i === 0 ? { ...w, steps: w.steps.map((x) => (x.label === 'Goblet Squat' ? { ...x, weighted: false } : x)) } : w));
-    saveLibrary(edited, st);
-    expect(flagged(loadLibrary(st)[0])).not.toContain('Goblet Squat');
-  });
-
-  it('a non-boolean weighted flag makes the workout unreadable', () => {
-    const bad = seedWorkouts()[0];
-    (bad.steps[0] as unknown as Record<string, unknown>).weighted = 'yes';
-    const st = memStorage({ [LIBRARY_KEY]: JSON.stringify([bad]) });
-    expect(loadLibrary(st)).toHaveLength(3);
-    expect(listCorrupt(st)).toHaveLength(1);
+  it('a workout saved when weights were tracked still loads', () => {
+    const old = seedWorkouts()[0];
+    (old.steps[0] as unknown as Record<string, unknown>).weighted = true;
+    const st = memStorage({ [LIBRARY_KEY]: JSON.stringify([old]) });
+    expect(loadLibrary(st)).toHaveLength(1);
+    expect(listCorrupt(st)).toHaveLength(0);
   });
 });
 
@@ -209,13 +184,6 @@ describe('Full Body Blast', () => {
       ['Dumbbell RDL', 12],
       ['Bicep Curls', 12],
       ['Thrusters', 10],
-    ]);
-    expect(w.steps.filter((x) => x.weighted).map((x) => x.label)).toEqual([
-      'Bench Press',
-      'One-Arm Rows, each arm',
-      'Dumbbell RDL',
-      'Bicep Curls',
-      'Thrusters',
     ]);
     expect(validateWorkout(w)).toEqual([]);
   });

@@ -2,13 +2,6 @@ import { summarize, type RunState } from '../engine/runner';
 import { newId } from '../model/id';
 import type { Mode, Workout } from '../model/types';
 
-export type WeightUnit = 'kg' | 'lb';
-
-export interface ExerciseWeight {
-  exercise: string;
-  value: number;
-}
-
 /** One logged workout. Times are ms since the epoch; durations are active seconds. */
 export interface Session {
   id: string;
@@ -27,10 +20,6 @@ export interface Session {
   manual?: boolean;
   /** Distance covered, in kilometres (runs and other logged activities). */
   distanceKm?: number;
-  /** Exercises that could be weighed in this workout (those with Track weight ticked). */
-  tracked?: string[];
-  weights?: ExerciseWeight[];
-  unit?: WeightUnit;
 }
 
 /** Ending a workout sooner than this is treated as an accidental start and not logged. */
@@ -57,18 +46,7 @@ export function isSession(x: unknown): x is Session {
     typeof s.completed === 'boolean' &&
     (s.note === undefined || typeof s.note === 'string') &&
     (s.manual === undefined || typeof s.manual === 'boolean') &&
-    (s.distanceKm === undefined || (typeof s.distanceKm === 'number' && Number.isFinite(s.distanceKm) && s.distanceKm >= 0)) &&
-    (s.tracked === undefined || (Array.isArray(s.tracked) && s.tracked.every((t) => typeof t === 'string'))) &&
-    (s.unit === undefined || s.unit === 'kg' || s.unit === 'lb') &&
-    (s.weights === undefined ||
-      (Array.isArray(s.weights) &&
-        s.weights.every(
-          (w) =>
-            typeof w === 'object' &&
-            w !== null &&
-            typeof (w as ExerciseWeight).exercise === 'string' &&
-            typeof (w as ExerciseWeight).value === 'number',
-        )))
+    (s.distanceKm === undefined || (typeof s.distanceKm === 'number' && Number.isFinite(s.distanceKm) && s.distanceKm >= 0))
   );
 }
 
@@ -140,27 +118,6 @@ export function importSessions(
   const next = [...list, ...fresh];
   if (fresh.length > 0) saveHistory(next, storage);
   return { added: fresh.length, sessions: next };
-}
-
-/** Stores the weights for a session. Blank, zero and nameless entries are dropped; none left clears them. */
-export function setWeights(
-  id: string,
-  weights: ExerciseWeight[],
-  unit: WeightUnit,
-  storage: Storage | undefined = defaultStorage(),
-): Session[] {
-  const clean = weights
-    .filter((w) => w.exercise.trim() && Number.isFinite(w.value) && w.value > 0)
-    .map((w) => ({ exercise: w.exercise, value: w.value }));
-  const next = loadHistory(storage).map((s) => {
-    if (s.id !== id) return s;
-    const { weights: _w, unit: _u, ...rest } = s;
-    void _w;
-    void _u;
-    return clean.length > 0 ? { ...rest, weights: clean, unit } : rest;
-  });
-  saveHistory(next, storage);
-  return next;
 }
 
 /** A run logged with one tap: today's date, no time yet (it can be added in History). */
@@ -293,24 +250,9 @@ export function removeSession(id: string, storage: Storage | undefined = default
   return next;
 }
 
-/** The exercises to ask a weight for: weighted work steps, each name once, in order. */
-export function trackedExercises(workout: Workout): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const st of workout.steps) {
-    const name = st.label.trim();
-    if (st.weighted && st.role === 'work' && name && !seen.has(name.toLowerCase())) {
-      seen.add(name.toLowerCase());
-      out.push(name);
-    }
-  }
-  return out;
-}
-
 /** The session for a run. The id is stable per run, so logging the same run twice is harmless. */
 export function sessionFromRun(run: RunState, now: number, completed: boolean = run.finished): Session {
   const sum = summarize(run, now);
-  const tracked = trackedExercises(run.workout);
   return {
     id: `${run.workout.id}-${run.startedAt}`,
     workoutId: run.workout.id,
@@ -321,6 +263,5 @@ export function sessionFromRun(run: RunState, now: number, completed: boolean = 
     roundsDone: sum.roundsDone,
     laps: sum.laps,
     completed,
-    ...(tracked.length > 0 ? { tracked } : {}),
   };
 }

@@ -1,16 +1,13 @@
 import { useState } from 'react';
 import { Icon } from '../components/Icon';
 import { NumberField } from '../components/NumberField';
-import { WeightChart } from '../components/WeightChart';
 import { LogSheet } from '../components/LogSheet';
 import { WeeklyChart } from '../components/WeeklyChart';
-import { WeightFields } from '../components/WeightFields';
 import { useHistory } from '../hooks/useHistory';
 import { dateLabel, formatDistance, formatDuration, formatPace, relativeDay, shortDate } from '../model/format';
 import { categoryOf, dayIcon } from '../model/activities';
-import { paceSecPerKm, sessionKind, type ExerciseWeight, type Session, type SessionDetails, type WeightUnit } from '../store/history';
-import { loadSettings } from '../store/settings';
-import { activityMix, exerciseProgress, groupByDay, records, shiftWeek, weekStartKey, weekSummary, weeklyTotals, type DayCell } from '../store/stats';
+import { paceSecPerKm, sessionKind, type Session, type SessionDetails } from '../store/history';
+import { activityMix, groupByDay, records, shiftWeek, weekStartKey, weekSummary, weeklyTotals, type DayCell } from '../store/stats';
 
 const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -38,34 +35,19 @@ function detail(s: Session): string {
   return parts.join(' · ');
 }
 
-const toRecord = (list: ExerciseWeight[] | undefined): Record<string, number | undefined> =>
-  Object.fromEntries((list ?? []).map((w) => [w.exercise, w.value]));
-
 interface CardProps {
   s: Session;
-  defaultUnit: WeightUnit;
-  onWeights: (list: ExerciseWeight[], unit: WeightUnit) => void;
   onDetails: (d: SessionDetails) => void;
   onDelete: () => void;
 }
 
-function SessionCard({ s, defaultUnit, onWeights, onDetails, onDelete }: CardProps) {
-  const [editingWeights, setEditingWeights] = useState(false);
-  const unit: WeightUnit = s.weights?.length ? (s.unit ?? 'kg') : defaultUnit;
-  const [wDraft, setWDraft] = useState<Record<string, number | undefined>>(() => toRecord(s.weights));
+function SessionCard({ s, onDetails, onDelete }: CardProps) {
   const kind = sessionKind(s);
-  const canWeigh = (s.tracked?.length ?? 0) > 0;
   const [editingTime, setEditingTime] = useState(false);
   const [menu, setMenu] = useState(false);
   const minutesOf = () => (s.durationSec > 0 ? Math.round(s.durationSec / 60) : undefined);
   const [minutes, setMinutes] = useState<number | undefined>(minutesOf);
   const [km, setKm] = useState<number | undefined>(s.distanceKm);
-
-  function saveWeights() {
-    const list = (s.tracked ?? []).filter((ex) => wDraft[ex] !== undefined).map((ex) => ({ exercise: ex, value: wDraft[ex]! }));
-    onWeights(list, unit);
-    setEditingWeights(false);
-  }
 
   return (
     <article className="session">
@@ -120,36 +102,7 @@ function SessionCard({ s, defaultUnit, onWeights, onDetails, onDelete }: CardPro
         </div>
       )}
 
-      {s.weights && s.weights.length > 0 && !editingWeights && (
-        <p className="session-weights">{s.weights.map((w) => `${w.exercise} ${w.value} ${s.unit ?? 'kg'}`).join(' · ')}</p>
-      )}
-      {editingWeights && (
-        <div className="note-edit">
-          <WeightFields
-            exercises={s.tracked ?? []}
-            values={wDraft}
-            unit={unit}
-            onChange={(ex, v) => setWDraft({ ...wDraft, [ex]: v })}
-            onFillAll={(v) => setWDraft(Object.fromEntries((s.tracked ?? []).map((ex) => [ex, v])))}
-          />
-          <div className="notice-actions">
-            <button className="btn primary" onClick={saveWeights}>
-              Save
-            </button>
-            <button
-              className="btn ghost"
-              onClick={() => {
-                setWDraft(toRecord(s.weights));
-                setEditingWeights(false);
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!editingWeights && !editingTime && (
+      {!editingTime && (
         <div className={`session-actions${menu ? ' open' : ''}`}>
           {s.manual && (
             <button
@@ -160,17 +113,6 @@ function SessionCard({ s, defaultUnit, onWeights, onDetails, onDelete }: CardPro
               }}
             >
               {s.durationSec > 0 || s.distanceKm ? 'Edit details' : 'Add details'}
-            </button>
-          )}
-          {canWeigh && (
-            <button
-              className="btn ghost small"
-              onClick={() => {
-                setMenu(false);
-                setEditingWeights(true);
-              }}
-            >
-              {s.weights?.length ? 'Edit weights' : 'Add weights'}
             </button>
           )}
           <button className="btn ghost small danger" onClick={onDelete}>
@@ -203,11 +145,9 @@ function Stat({ id, value, label, last }: { id: string; value: string; label: st
 
 export function History({ now = Date.now() }: { now?: number }) {
   const h = useHistory();
-  const defaultUnit = loadSettings().weightUnit;
   const thisStart = weekStartKey(now);
   const [weekStart, setWeekStart] = useState(thisStart);
   const [logDay, setLogDay] = useState<string | null>(null);
-  const [openChart, setOpenChart] = useState<string | null>(null);
   const [foldOpen, setFoldOpen] = useState(false);
 
   const earliest = h.sessions.reduce((min, s) => (s.startedAt < min ? s.startedAt : min), now);
@@ -215,7 +155,6 @@ export function History({ now = Date.now() }: { now?: number }) {
   const cur = weekSummary(h.sessions, weekStart, now);
   const prev = weekSummary(h.sessions, shiftWeek(weekStart, -1), now);
   const groups = groupByDay(h.sessions).filter((g) => g.date >= cur.start && g.date <= cur.end);
-  const progress = exerciseProgress(h.sessions);
   const weekly = weeklyTotals(h.sessions, now, 12);
   const mix = activityMix(h.sessions);
   const rec = records(h.sessions);
@@ -379,49 +318,6 @@ export function History({ now = Date.now() }: { now?: number }) {
         </>
       )}
 
-      {progress.length > 0 && (
-        <section aria-label="Exercise weights" className="progress">
-          <h2>Exercise weights</h2>
-          <ul className="progress-list">
-            {progress.map((p) => {
-              const summary = (
-                <>
-                  <strong>{p.exercise}</strong>
-                  <span className="progress-value">
-                    {p.latest.value} {p.latest.unit}
-                  </span>
-                  <span className="muted">
-                    {p.previous
-                      ? `${p.latest.value > p.previous.value ? 'up' : 'down'} from ${p.previous.value} ${p.previous.unit} · ${relativeDay(p.latest.at, now).toLowerCase()}`
-                      : `first logged ${relativeDay(p.latest.at, now).toLowerCase()}`}
-                  </span>
-                </>
-              );
-              const open = openChart === p.exercise;
-              return (
-                <li key={p.exercise} className={open ? 'open' : undefined}>
-                  {p.points.length > 1 ? (
-                    <button
-                      className="progress-row"
-                      aria-expanded={open}
-                      onClick={() => setOpenChart(open ? null : p.exercise)}
-                    >
-                      {summary}
-                      <span className="chev" aria-hidden>
-                        <Icon name="chevron" size={18} />
-                      </span>
-                    </button>
-                  ) : (
-                    <div className="progress-row">{summary}</div>
-                  )}
-                  {open && <WeightChart exercise={p.exercise} unit={p.latest.unit} points={p.points} />}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       {groups.length > 0 && (
         <section className={`fold${foldOpen ? ' open' : ''}`} aria-label="Sessions list">
           <button className="fold-toggle" aria-expanded={foldOpen} onClick={() => setFoldOpen(!foldOpen)}>
@@ -439,8 +335,6 @@ export function History({ now = Date.now() }: { now?: number }) {
                   <SessionCard
                     key={s.id}
                     s={s}
-                    defaultUnit={defaultUnit}
-                    onWeights={(list, unit) => h.weights(s.id, list, unit)}
                     onDetails={(d) => h.details(s.id, d)}
                     onDelete={() => remove(s)}
                   />

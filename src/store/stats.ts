@@ -1,6 +1,6 @@
 import { categoryOf } from '../model/activities';
 import type { IconName } from '../components/Icon';
-import { paceSecPerKm, sessionKind, type Session, type SessionKind, type WeightUnit } from './history';
+import { paceSecPerKm, sessionKind, type Session, type SessionKind } from './history';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -131,59 +131,6 @@ export function groupByDay(sessions: Session[]): { date: string; sessions: Sessi
     else groups.push({ date: k, sessions: [s] });
   }
   return groups;
-}
-
-export interface WeightPoint {
-  value: number;
-  unit: WeightUnit;
-  at: number;
-}
-
-export interface ExerciseProgress {
-  exercise: string;
-  latest: WeightPoint;
-  /** Every logged weight in the latest unit, oldest first (for charting). */
-  points: WeightPoint[];
-  /** The most recent earlier weight that was different (same unit), if any. */
-  previous?: WeightPoint;
-}
-
-/** Every logged weight, oldest first, grouped by exercise name (case-insensitive). */
-function weightHistory(sessions: Session[]): Map<string, { exercise: string; points: WeightPoint[] }> {
-  const map = new Map<string, { exercise: string; points: WeightPoint[] }>();
-  const ordered = [...sessions].sort((a, b) => a.startedAt - b.startedAt);
-  for (const s of ordered) {
-    for (const w of s.weights ?? []) {
-      const key = w.exercise.trim().toLowerCase();
-      const entry = map.get(key) ?? { exercise: w.exercise.trim(), points: [] };
-      entry.exercise = w.exercise.trim(); // keep the most recent spelling
-      entry.points.push({ value: w.value, unit: s.unit ?? 'kg', at: s.startedAt });
-      map.set(key, entry);
-    }
-  }
-  return map;
-}
-
-/** The most recent weight for each exercise, keyed by lower-case name. */
-export function lastWeights(sessions: Session[]): Map<string, WeightPoint & { exercise: string }> {
-  const out = new Map<string, WeightPoint & { exercise: string }>();
-  for (const [key, e] of weightHistory(sessions)) out.set(key, { exercise: e.exercise, ...e.points[e.points.length - 1] });
-  return out;
-}
-
-/** Latest weight per exercise and how it changed, most recently used first. */
-export function exerciseProgress(sessions: Session[]): ExerciseProgress[] {
-  const rows: ExerciseProgress[] = [];
-  for (const e of weightHistory(sessions).values()) {
-    const latest = e.points[e.points.length - 1];
-    const previous = [...e.points]
-      .reverse()
-      .slice(1)
-      .find((p) => p.unit === latest.unit && p.value !== latest.value);
-    const points = e.points.filter((p) => p.unit === latest.unit);
-    rows.push({ exercise: e.exercise, latest, points, ...(previous ? { previous } : {}) });
-  }
-  return rows.sort((a, b) => b.latest.at - a.latest.at);
 }
 
 export interface WeekTotal {

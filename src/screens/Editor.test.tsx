@@ -176,26 +176,11 @@ describe('Editor icons', () => {
   });
 });
 
-describe('Editor track weight', () => {
-  it('each work exercise has a Track weight checkbox (unticked means N/A)', async () => {
-    const { user, saved } = setup(templateFor('custom'));
-    const box = screen.getByLabelText('Step 1 track weight');
-    expect(box).not.toBeChecked();
-    await user.click(box);
-    expect(saved().steps[0].weighted).toBe(true);
-    await user.click(screen.getByLabelText('Step 1 track weight'));
-    expect(saved().steps[0].weighted).toBe(false);
-  });
-
-  it('is not offered on rest steps', () => {
-    setup(templateFor('custom')); // step 2 is a rest step
-    expect(screen.queryByLabelText('Step 2 track weight')).not.toBeInTheDocument();
-  });
-
-  it('starter workouts come with the right exercises ticked', () => {
-    setup(seedWorkouts()[0]);
-    expect(screen.getByLabelText('Step 4 track weight')).not.toBeChecked(); // Chin Ups
-    expect(screen.getByLabelText('Step 8 track weight')).toBeChecked(); // Goblet Squat
+describe('Editor has no weight tracking', () => {
+  it('has no Track weight option on any step', () => {
+    setup(templateFor('custom'));
+    expect(screen.queryByLabelText(/track weight/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Track weight')).not.toBeInTheDocument();
   });
 });
 

@@ -124,12 +124,16 @@ Revision 14 follow-up: the calm pass took too much off Home, so the app name row
 - **Calendar squares carry the icon.** Each day square on Home and in History shows what was done that day (kettlebell, run, surf…); a day with more than one kind of thing (a hike and a surf, a workout and yoga) shows a four-squares multiple icon. The small orange corner mark on Home now means only a run alongside something else.
 - **Home is the list of saved workouts:** the "Up next" card is gone again (only a **Resume** card appears at the top while a run is waiting), and workout rows no longer carry the "Last done … · N sessions" line.
 
-Revision 15 follow-up: a fourth starter, **Full Body Blast** (kettlebells 14 and 20kg, adjustable dumbbells, bench). It is an open-ended flow: all exercises on one page, tap **Round done**, 2:30 rest (adjustable), you pick the rounds. Ordered by equipment so there is one change of bell and none of the dumbbell weight: KB clean and press, swings, goblet squats, then dumbbell bench press, one-arm rows, Romanian deadlifts, curls and thrusters last. The dumbbell exercises ask for a weight at the end. It is added once to the library you already have when the app opens (never into an empty library, never twice, and not again if you delete it).
+Revision 15 follow-up: a fourth starter, **Full Body Blast** (kettlebells 14 and 20kg, adjustable dumbbells, bench). It is an open-ended flow: all exercises on one page, tap **Round done**, 2:30 rest (adjustable), you pick the rounds. Ordered by equipment so there is one change of bell and none of the dumbbell weight: KB clean and press, swings, goblet squats, then dumbbell bench press, one-arm rows, Romanian deadlifts, curls and thrusters last.  It is added once to the library you already have when the app opens (never into an empty library, never twice, and not again if you delete it).
+
+## Revision 16 (2026-12-16): weight tracking removed
+
+Logging the weight you lifted was one level of detail too many. Gone: the **Track weight** checkbox on exercises, the weight boxes on the finish screen, Add or Edit weights on a session, the **Exercise weights** section and its charts in History, and the weight unit in Settings. Data saved by earlier versions still loads (old `weighted`, `weights`, `tracked` and `unit` fields are kept in storage and backups but nothing shows or uses them). The 12-week chart keeps its axis helper, which now lives in its own file.
 
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.
-- Charts beyond the activity grid and exercise-weight list; rep logging.
+- Logging weights or reps.
 - Spoken exercise names (a possible later addition).
 - Reliable audio with the screen locked or while another app is in the foreground (see Constraints).
 
