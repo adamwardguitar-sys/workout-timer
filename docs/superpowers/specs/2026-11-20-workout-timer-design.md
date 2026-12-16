@@ -130,6 +130,8 @@ Revision 15 follow-up: a fourth starter, **Full Body Blast** (kettlebells 14 and
 
 Logging the weight you lifted was one level of detail too many. Gone: the **Track weight** checkbox on exercises, the weight boxes on the finish screen, Add or Edit weights on a session, the **Exercise weights** section and its charts in History, and the weight unit in Settings. Data saved by earlier versions still loads (old `weighted`, `weights`, `tracked` and `unit` fields are kept in storage and backups but nothing shows or uses them). The 12-week chart keeps its axis helper, which now lives in its own file.
 
+Full Body Blast, second version (2026-12-16): shortened to six dumbbell-and-bench exercises so you can do more rounds for the same time (4 to 5 hard sets per muscle instead of 3): bench press 10, one-arm rows 10 each arm, goblet squats 12 (a dumbbell at the same setting), Romanian deadlifts 12, curls 12, thrusters 10, with a 90 second rest. The swings and the light kettlebell clean and press were dropped as the least muscle work per minute, and there is now no equipment change at all. An untouched copy of the first version in your library is moved on to this one in place (same id); an edited copy is left as it is.
+
 ## Non-goals (v1)
 
 - Accounts, cloud sync, sharing between users.

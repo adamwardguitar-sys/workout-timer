@@ -171,17 +171,15 @@ describe('no weight tracking', () => {
 });
 
 describe('Full Body Blast', () => {
-  it('is an open-ended flow: kettlebells first, then the dumbbells and bench, thrusters last', () => {
+  it('is an open-ended flow of six dumbbell exercises, all on one page, with a 90 second rest', () => {
     const w = fullBodyBlast();
-    expect(w).toMatchObject({ name: 'Full Body Blast', mode: 'flow', prepSeconds: 30, rounds: null, restBetweenRounds: 150 });
+    expect(w).toMatchObject({ name: 'Full Body Blast', mode: 'flow', prepSeconds: 30, rounds: null, restBetweenRounds: 90 });
     expect(w.steps.every((x) => x.kind === 'tap' && x.role === 'work')).toBe(true);
     expect(w.steps.map((x) => [x.label, x.reps])).toEqual([
-      ['KB Clean & Press 14kg, each arm', 5],
-      ['KB Swings 20kg', 20],
-      ['Goblet Squats 20kg', 12],
       ['Bench Press', 10],
       ['One-Arm Rows, each arm', 10],
-      ['Dumbbell RDL', 12],
+      ['Goblet Squats', 12],
+      ['Romanian Deadlifts', 12],
       ['Bicep Curls', 12],
       ['Thrusters', 10],
     ]);
@@ -217,6 +215,57 @@ describe('Full Body Blast', () => {
 
   it('does not throw when storage is unavailable', () => {
     expect(() => addNewStarters(throwingStorage())).not.toThrow();
+  });
+
+  describe('moving from the first, eight-exercise version', () => {
+    const OLD: [string, number][] = [
+      ['KB Clean & Press 14kg, each arm', 5],
+      ['KB Swings 20kg', 20],
+      ['Goblet Squats 20kg', 12],
+      ['Bench Press', 10],
+      ['One-Arm Rows, each arm', 10],
+      ['Dumbbell RDL', 12],
+      ['Bicep Curls', 12],
+      ['Thrusters', 10],
+    ];
+    const oldBlast = (id: string): Workout => ({
+      ...fullBodyBlast(),
+      id,
+      restBetweenRounds: 150,
+      steps: OLD.map(([label, reps], i) => ({ id: `o${i}`, label, kind: 'tap', role: 'work', reps })),
+    });
+    const flagged = () => memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1"]' });
+
+    it('replaces the untouched old one in place, keeping its id and position', () => {
+      const st = flagged();
+      saveLibrary([...seedWorkouts(), oldBlast('mine')], st);
+      addNewStarters(st);
+      const ws = loadLibrary(st);
+      expect(ws).toHaveLength(4);
+      expect(ws[3]).toMatchObject({ id: 'mine', name: 'Full Body Blast', restBetweenRounds: 90 });
+      expect(ws[3].steps.map((x) => x.label)).toEqual(fullBodyBlast().steps.map((x) => x.label));
+      addNewStarters(st); // only once
+      expect(loadLibrary(st)).toEqual(ws);
+    });
+
+    it('leaves one you have edited alone, and does not add a second', () => {
+      const st = flagged();
+      const edited = { ...oldBlast('mine'), steps: oldBlast('mine').steps.map((x) => (x.label === 'Thrusters' ? { ...x, reps: 8 } : x)) };
+      saveLibrary([...seedWorkouts(), edited], st);
+      addNewStarters(st);
+      const ws = loadLibrary(st);
+      expect(ws).toHaveLength(4);
+      expect(ws[3].steps).toHaveLength(8);
+    });
+
+    it('does nothing to a fresh install, which already has the new one', () => {
+      const st = memStorage();
+      addNewStarters(st);
+      const once = loadLibrary(st);
+      expect(once.filter((w) => w.name === 'Full Body Blast')).toHaveLength(1);
+      addNewStarters(st);
+      expect(loadLibrary(st)).toEqual(once);
+    });
   });
 });
 

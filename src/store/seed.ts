@@ -80,22 +80,32 @@ function exerciseList(name: string, labels: string[]): Workout {
 }
 
 /**
- * Kettlebells first (one change of bell), then dumbbells and the bench with no more changes, thrusters last.
- * All on one page, tap once per round, 2:30 rest, you pick the rounds.
+ * Six dumbbell exercises and the bench, no equipment changes: the heavy lifts first, thrusters last.
+ * All on one page, tap once per round, 90 second rest, you pick the rounds.
  */
 export function fullBodyBlast(): Workout {
   const rows: [string, number][] = [
-    ['KB Clean & Press 14kg, each arm', 5],
-    ['KB Swings 20kg', 20],
-    ['Goblet Squats 20kg', 12],
     ['Bench Press', 10],
     ['One-Arm Rows, each arm', 10],
-    ['Dumbbell RDL', 12],
+    ['Goblet Squats', 12],
+    ['Romanian Deadlifts', 12],
     ['Bicep Curls', 12],
     ['Thrusters', 10],
   ];
-  return { ...flow('Full Body Blast', rows.map(([label, reps]) => tap(label, reps))), restBetweenRounds: 150 };
+  return { ...flow('Full Body Blast', rows.map(([label, reps]) => tap(label, reps))), restBetweenRounds: 90 };
 }
+
+/** The first, eight-exercise Full Body Blast, so an untouched copy can be moved on to the current one. */
+export const FIRST_BLAST: { label: string; reps: number }[] = [
+  { label: 'KB Clean & Press 14kg, each arm', reps: 5 },
+  { label: 'KB Swings 20kg', reps: 20 },
+  { label: 'Goblet Squats 20kg', reps: 12 },
+  { label: 'Bench Press', reps: 10 },
+  { label: 'One-Arm Rows, each arm', reps: 10 },
+  { label: 'Dumbbell RDL', reps: 12 },
+  { label: 'Bicep Curls', reps: 12 },
+  { label: 'Thrusters', reps: 10 },
+];
 
 export function seedWorkouts(): Workout[] {
   return [

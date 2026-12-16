@@ -15,7 +15,7 @@ A phone-first workout timer you can install to your home screen. Build a library
 
 Quick presets for **Tabata** (20s on, 10s off, 8 rounds), **EMOM** (a new round every minute) and **AMRAP** (one countdown; tap +1 round each time you finish a round).
 
-Every workout has a configurable **get ready** countdown (30 seconds by default), your own work and rest steps, and a number of rounds (or "until I stop"). You can also pick the rounds, or Unlimited, on the screen you see before each workout starts. It starts with four workouts in the library: Full Body A and Full Body B (40s on, 20s off through the list), Kettlebell Rounds (Athenian Complex) and Full Body Blast (kettlebells, dumbbells and a bench: all exercises on one page, tap between rounds, 2:30 rest).
+Every workout has a configurable **get ready** countdown (30 seconds by default), your own work and rest steps, and a number of rounds (or "until I stop"). You can also pick the rounds, or Unlimited, on the screen you see before each workout starts. It starts with four workouts in the library: Full Body A and Full Body B (40s on, 20s off through the list), Kettlebell Rounds (Athenian Complex) and Full Body Blast (six dumbbell and bench exercises on one page: tap between rounds, 90 second rest, you choose the rounds).
 
 ## Tracking
 

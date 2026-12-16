@@ -5,6 +5,7 @@ import { isSession, type Session } from './history';
 import {
   FULL_BODY_A,
   FULL_BODY_B,
+  FIRST_BLAST,
   fullBodyBlast,
   seedWorkouts,
 } from './seed';
@@ -227,16 +228,30 @@ export function loadLibrary(storage: Storage | undefined = defaultStorage()): Wo
   return seeds;
 }
 
+const isFirstBlast = (w: Workout): boolean =>
+  w.name === 'Full Body Blast' &&
+  w.mode === 'flow' &&
+  w.rounds === null &&
+  w.restBetweenRounds === 150 &&
+  w.steps.length === FIRST_BLAST.length &&
+  w.steps.every((x, i) => x.kind === 'tap' && x.role === 'work' && x.label === FIRST_BLAST[i].label && x.reps === FIRST_BLAST[i].reps);
+
 /**
  * New starter workouts join the library once, when the app opens: Full Body Blast is added to the
- * library you have (never into an empty one, never twice), and stays gone if you delete it.
+ * library you have (never into an empty one, never twice, and not again if you delete it). An untouched
+ * copy of the first, eight-exercise version moves on to the current one in place; an edited one is left alone.
  */
 export function addNewStarters(storage: Storage | undefined = defaultStorage()): void {
   const flags = readFlags(storage);
-  if (flags.includes('blast-1')) return;
-  const ws = loadLibrary(storage);
-  if (ws.length > 0 && !ws.some((w) => w.name === 'Full Body Blast')) saveLibrary([...ws, fullBodyBlast()], storage);
-  writeFlags([...readFlags(storage), 'blast-1'], storage);
+  const add = !flags.includes('blast-1');
+  const move = !flags.includes('blast-2');
+  if (!add && !move) return;
+  let ws = loadLibrary(storage);
+  const before = ws;
+  if (add && ws.length > 0 && !ws.some((w) => w.name === 'Full Body Blast')) ws = [...ws, fullBodyBlast()];
+  if (move) ws = ws.map((w) => (isFirstBlast(w) ? { ...fullBodyBlast(), id: w.id } : w));
+  if (ws !== before && (ws.length !== before.length || ws.some((w, i) => w !== before[i]))) saveLibrary(ws, storage);
+  writeFlags([...new Set([...readFlags(storage), 'blast-1', 'blast-2'])], storage);
 }
 
 export function exportLibrary(ws: Workout[], history: Session[] = []): string {
