@@ -1,5 +1,6 @@
 import {
   LIBRARY_KEY,
+  addNewStarters,
   MIGRATIONS_KEY,
   clearCorrupt,
   exportLibrary,
@@ -9,7 +10,7 @@ import {
   parseImport,
   saveLibrary,
 } from './library';
-import { FULL_BODY_A, FULL_BODY_B, WEIGHTED_A, WEIGHTED_ATHENIAN, WEIGHTED_B, seedWorkouts } from './seed';
+import { FULL_BODY_A, FULL_BODY_B, WEIGHTED_A, WEIGHTED_ATHENIAN, WEIGHTED_B, fullBodyBlast, seedWorkouts } from './seed';
 import type { Workout } from '../model/types';
 import type { Session } from './history';
 import { validateWorkout } from '../model/segments';
@@ -191,6 +192,63 @@ describe('weight tracking on the starter workouts', () => {
     const st = memStorage({ [LIBRARY_KEY]: JSON.stringify([bad]) });
     expect(loadLibrary(st)).toHaveLength(3);
     expect(listCorrupt(st)).toHaveLength(1);
+  });
+});
+
+describe('Full Body Blast', () => {
+  it('is an open-ended flow: kettlebells first, then the dumbbells and bench, thrusters last', () => {
+    const w = fullBodyBlast();
+    expect(w).toMatchObject({ name: 'Full Body Blast', mode: 'flow', prepSeconds: 30, rounds: null, restBetweenRounds: 150 });
+    expect(w.steps.every((x) => x.kind === 'tap' && x.role === 'work')).toBe(true);
+    expect(w.steps.map((x) => [x.label, x.reps])).toEqual([
+      ['KB Clean & Press 14kg, each arm', 5],
+      ['KB Swings 20kg', 20],
+      ['Goblet Squats 20kg', 12],
+      ['Bench Press', 10],
+      ['One-Arm Rows, each arm', 10],
+      ['Dumbbell RDL', 12],
+      ['Bicep Curls', 12],
+      ['Thrusters', 10],
+    ]);
+    expect(w.steps.filter((x) => x.weighted).map((x) => x.label)).toEqual([
+      'Bench Press',
+      'One-Arm Rows, each arm',
+      'Dumbbell RDL',
+      'Bicep Curls',
+      'Thrusters',
+    ]);
+    expect(validateWorkout(w)).toEqual([]);
+  });
+
+  it('is added once to the library you already have, and stays gone if you delete it', () => {
+    const st = memStorage();
+    saveLibrary(seedWorkouts(), st);
+    addNewStarters(st);
+    expect(loadLibrary(st).map((w) => w.name)).toEqual([...seedWorkouts().map((w) => w.name), 'Full Body Blast']);
+    saveLibrary(loadLibrary(st).slice(0, 3), st);
+    addNewStarters(st);
+    expect(loadLibrary(st)).toHaveLength(3);
+  });
+
+  it('is not added twice, and an empty library stays empty', () => {
+    const st = memStorage();
+    saveLibrary([...seedWorkouts(), { ...fullBodyBlast(), id: 'mine' }], st);
+    addNewStarters(st);
+    expect(loadLibrary(st).filter((w) => w.name === 'Full Body Blast')).toHaveLength(1);
+    const empty = memStorage();
+    saveLibrary([], empty);
+    addNewStarters(empty);
+    expect(loadLibrary(empty)).toEqual([]);
+  });
+
+  it('a fresh install gets it too', () => {
+    const st = memStorage();
+    addNewStarters(st);
+    expect(loadLibrary(st).map((w) => w.name)).toContain('Full Body Blast');
+  });
+
+  it('does not throw when storage is unavailable', () => {
+    expect(() => addNewStarters(throwingStorage())).not.toThrow();
   });
 });
 

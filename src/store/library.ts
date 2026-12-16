@@ -9,6 +9,7 @@ import {
   WEIGHTED_A,
   WEIGHTED_ATHENIAN,
   WEIGHTED_B,
+  fullBodyBlast,
   seedWorkouts,
 } from './seed';
 
@@ -246,6 +247,18 @@ export function loadLibrary(storage: Storage | undefined = defaultStorage()): Wo
   saveLibrary(seeds, storage);
   markAllMigrated(storage);
   return seeds;
+}
+
+/**
+ * New starter workouts join the library once, when the app opens: Full Body Blast is added to the
+ * library you have (never into an empty one, never twice), and stays gone if you delete it.
+ */
+export function addNewStarters(storage: Storage | undefined = defaultStorage()): void {
+  const flags = readFlags(storage);
+  if (flags.includes('blast-1')) return;
+  const ws = loadLibrary(storage);
+  if (ws.length > 0 && !ws.some((w) => w.name === 'Full Body Blast')) saveLibrary([...ws, fullBodyBlast()], storage);
+  writeFlags([...readFlags(storage), 'blast-1'], storage);
 }
 
 export function exportLibrary(ws: Workout[], history: Session[] = []): string {

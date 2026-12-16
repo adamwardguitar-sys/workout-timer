@@ -94,6 +94,24 @@ function exerciseList(name: string, labels: string[], weighted: string[]): Worko
   };
 }
 
+/**
+ * Kettlebells first (one change of bell), then dumbbells and the bench with no more changes, thrusters last.
+ * All on one page, tap once per round, 2:30 rest, you pick the rounds.
+ */
+export function fullBodyBlast(): Workout {
+  const rows: [string, number, boolean][] = [
+    ['KB Clean & Press 14kg, each arm', 5, false],
+    ['KB Swings 20kg', 20, false],
+    ['Goblet Squats 20kg', 12, false],
+    ['Bench Press', 10, true],
+    ['One-Arm Rows, each arm', 10, true],
+    ['Dumbbell RDL', 12, true],
+    ['Bicep Curls', 12, true],
+    ['Thrusters', 10, true],
+  ];
+  return { ...flow('Full Body Blast', rows.map(([label, reps, weighted]) => tap(label, reps, weighted))), restBetweenRounds: 150 };
+}
+
 export function seedWorkouts(): Workout[] {
   return [
     exerciseList('Full Body A', FULL_BODY_A, WEIGHTED_A),
