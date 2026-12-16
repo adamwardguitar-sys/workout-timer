@@ -234,7 +234,7 @@ describe('Full Body Blast', () => {
       restBetweenRounds: 150,
       steps: OLD.map(([label, reps], i) => ({ id: `o${i}`, label, kind: 'tap', role: 'work', reps })),
     });
-    const flagged = () => memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1"]' });
+    const flagged = () => memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1","blast-2"]' });
 
     it('replaces the untouched old one in place, keeping its id and position', () => {
       const st = flagged();
@@ -248,10 +248,25 @@ describe('Full Body Blast', () => {
       expect(loadLibrary(st)).toEqual(ws);
     });
 
-    it('leaves one you have edited alone, and does not add a second', () => {
+    it('still moves one where you only changed reps or the rest time', () => {
+      const st = memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1","blast-2"]' }); // the stricter check already ran
+      const tweaked = {
+        ...oldBlast('mine'),
+        restBetweenRounds: 120,
+        steps: oldBlast('mine').steps.map((x) => (x.label === 'Thrusters' ? { ...x, reps: 8 } : x)),
+      };
+      saveLibrary([...seedWorkouts(), tweaked], st);
+      addNewStarters(st);
+      const ws = loadLibrary(st);
+      expect(ws).toHaveLength(4);
+      expect(ws[3]).toMatchObject({ id: 'mine', restBetweenRounds: 90 });
+      expect(ws[3].steps).toHaveLength(6);
+    });
+
+    it('leaves one alone where you changed the exercises, and does not add a second', () => {
       const st = flagged();
-      const edited = { ...oldBlast('mine'), steps: oldBlast('mine').steps.map((x) => (x.label === 'Thrusters' ? { ...x, reps: 8 } : x)) };
-      saveLibrary([...seedWorkouts(), edited], st);
+      const mine = { ...oldBlast('mine'), steps: oldBlast('mine').steps.map((x) => (x.label === 'Thrusters' ? { ...x, label: 'Burpees' } : x)) };
+      saveLibrary([...seedWorkouts(), mine], st);
       addNewStarters(st);
       const ws = loadLibrary(st);
       expect(ws).toHaveLength(4);
