@@ -5,7 +5,6 @@ import { isSession, type Session } from './history';
 import {
   FULL_BODY_A,
   FULL_BODY_B,
-  FIRST_BLAST,
   fullBodyBlast,
   seedWorkouts,
 } from './seed';
@@ -228,30 +227,25 @@ export function loadLibrary(storage: Storage | undefined = defaultStorage()): Wo
   return seeds;
 }
 
-/** The first, eight-exercise version: the same exercises in the same order (reps and rest may have been tweaked). */
-const isFirstBlast = (w: Workout): boolean =>
-  w.name === 'Full Body Blast' &&
-  w.mode === 'flow' &&
-  w.rounds === null &&
-  w.steps.length === FIRST_BLAST.length &&
-  w.steps.every((x, i) => x.kind === 'tap' && x.role === 'work' && x.label === FIRST_BLAST[i].label);
+const BLAST_NAME = 'Full Body Blast';
+const sameExercises = (a: Workout, b: Workout) => a.steps.map((x) => x.label).join('|') === b.steps.map((x) => x.label).join('|');
 
 /**
- * New starter workouts join the library once, when the app opens: Full Body Blast is added to the
- * library you have (never into an empty one, never twice, and not again if you delete it). An untouched
- * copy of the first, eight-exercise version (same exercises, whatever the reps or rest) moves on to the current one in place; one where you changed the exercises is left alone.
+ * Full Body Blast is made to the current version once, when the app opens: any copy that is not the
+ * current six exercises is remade in place (same id, so its history stays linked), a missing one is
+ * added, and an empty library stays empty. One that is already current keeps your reps, rounds and rest.
  */
 export function addNewStarters(storage: Storage | undefined = defaultStorage()): void {
-  const flags = readFlags(storage);
-  const add = !flags.includes('blast-1');
-  const move = !flags.includes('blast-3');
-  if (!add && !move) return;
-  let ws = loadLibrary(storage);
-  const before = ws;
-  if (add && ws.length > 0 && !ws.some((w) => w.name === 'Full Body Blast')) ws = [...ws, fullBodyBlast()];
-  if (move) ws = ws.map((w) => (isFirstBlast(w) ? { ...fullBodyBlast(), id: w.id } : w));
-  if (ws !== before && (ws.length !== before.length || ws.some((w, i) => w !== before[i]))) saveLibrary(ws, storage);
-  writeFlags([...new Set([...readFlags(storage), 'blast-1', 'blast-2', 'blast-3'])], storage);
+  if (readFlags(storage).includes('blast-4')) return;
+  const before = loadLibrary(storage);
+  if (before.length > 0) {
+    const fresh = fullBodyBlast();
+    const next = before.some((w) => w.name === BLAST_NAME)
+      ? before.map((w) => (w.name === BLAST_NAME && !sameExercises(w, fresh) ? { ...fullBodyBlast(), id: w.id } : w))
+      : [...before, fresh];
+    if (next.length !== before.length || next.some((w, i) => w !== before[i])) saveLibrary(next, storage);
+  }
+  writeFlags([...new Set([...readFlags(storage), 'blast-1', 'blast-2', 'blast-3', 'blast-4'])], storage);
 }
 
 export function exportLibrary(ws: Workout[], history: Session[] = []): string {

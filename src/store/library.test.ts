@@ -217,7 +217,7 @@ describe('Full Body Blast', () => {
     expect(() => addNewStarters(throwingStorage())).not.toThrow();
   });
 
-  describe('moving from the first, eight-exercise version', () => {
+  describe('remaking an old copy', () => {
     const OLD: [string, number][] = [
       ['KB Clean & Press 14kg, each arm', 5],
       ['KB Swings 20kg', 20],
@@ -228,52 +228,60 @@ describe('Full Body Blast', () => {
       ['Bicep Curls', 12],
       ['Thrusters', 10],
     ];
-    const oldBlast = (id: string): Workout => ({
+    const oldBlast = (id: string, over: Partial<Workout> = {}): Workout => ({
       ...fullBodyBlast(),
       id,
       restBetweenRounds: 150,
       steps: OLD.map(([label, reps], i) => ({ id: `o${i}`, label, kind: 'tap', role: 'work', reps })),
+      ...over,
     });
-    const flagged = () => memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1","blast-2"]' });
+    const flagged = () => memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1","blast-2","blast-3"]' }); // earlier checks already ran
+    const current = (w: Workout) => w.steps.map((x) => x.label).join('|') === fullBodyBlast().steps.map((x) => x.label).join('|');
 
-    it('replaces the untouched old one in place, keeping its id and position', () => {
+    it('replaces the old one in place, keeping its id and position', () => {
       const st = flagged();
       saveLibrary([...seedWorkouts(), oldBlast('mine')], st);
       addNewStarters(st);
       const ws = loadLibrary(st);
       expect(ws).toHaveLength(4);
-      expect(ws[3]).toMatchObject({ id: 'mine', name: 'Full Body Blast', restBetweenRounds: 90 });
-      expect(ws[3].steps.map((x) => x.label)).toEqual(fullBodyBlast().steps.map((x) => x.label));
+      expect(ws[3]).toMatchObject({ id: 'mine', name: 'Full Body Blast', rounds: null, restBetweenRounds: 90 });
+      expect(current(ws[3])).toBe(true);
       addNewStarters(st); // only once
       expect(loadLibrary(st)).toEqual(ws);
     });
 
-    it('still moves one where you only changed reps or the rest time', () => {
-      const st = memStorage({ [MIGRATIONS_KEY]: '["prep-30","blast-1","blast-2"]' }); // the stricter check already ran
-      const tweaked = {
-        ...oldBlast('mine'),
-        restBetweenRounds: 120,
-        steps: oldBlast('mine').steps.map((x) => (x.label === 'Thrusters' ? { ...x, reps: 8 } : x)),
-      };
-      saveLibrary([...seedWorkouts(), tweaked], st);
-      addNewStarters(st);
-      const ws = loadLibrary(st);
-      expect(ws).toHaveLength(4);
-      expect(ws[3]).toMatchObject({ id: 'mine', restBetweenRounds: 90 });
-      expect(ws[3].steps).toHaveLength(6);
-    });
-
-    it('leaves one alone where you changed the exercises, and does not add a second', () => {
+    it('replaces it whatever you changed: rounds, rest, reps or exercises', () => {
       const st = flagged();
-      const mine = { ...oldBlast('mine'), steps: oldBlast('mine').steps.map((x) => (x.label === 'Thrusters' ? { ...x, label: 'Burpees' } : x)) };
+      const mine = oldBlast('mine', { rounds: 3, restBetweenRounds: 120 });
+      mine.steps = mine.steps.map((x) => (x.label === 'Thrusters' ? { ...x, label: 'Burpees', reps: 8 } : x));
       saveLibrary([...seedWorkouts(), mine], st);
       addNewStarters(st);
       const ws = loadLibrary(st);
       expect(ws).toHaveLength(4);
-      expect(ws[3].steps).toHaveLength(8);
+      expect(ws[3]).toMatchObject({ id: 'mine', rounds: null, restBetweenRounds: 90 });
+      expect(current(ws[3])).toBe(true);
     });
 
-    it('does nothing to a fresh install, which already has the new one', () => {
+    it('leaves a copy that is already the new version alone, reps and all', () => {
+      const st = flagged();
+      const mine = { ...fullBodyBlast(), id: 'mine', rounds: 5, restBetweenRounds: 75 };
+      saveLibrary([...seedWorkouts(), mine], st);
+      addNewStarters(st);
+      expect(loadLibrary(st)[3]).toMatchObject({ id: 'mine', rounds: 5, restBetweenRounds: 75 });
+    });
+
+    it('adds it if it has gone missing, once, and not to an empty library', () => {
+      const st = flagged();
+      saveLibrary(seedWorkouts(), st);
+      addNewStarters(st);
+      expect(loadLibrary(st).map((w) => w.name)).toContain('Full Body Blast');
+      const empty = flagged();
+      saveLibrary([], empty);
+      addNewStarters(empty);
+      expect(loadLibrary(empty)).toEqual([]);
+    });
+
+    it('does nothing more to a fresh install, which already has the new one', () => {
       const st = memStorage();
       addNewStarters(st);
       const once = loadLibrary(st);

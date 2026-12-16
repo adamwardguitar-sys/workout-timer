@@ -95,18 +95,6 @@ export function fullBodyBlast(): Workout {
   return { ...flow('Full Body Blast', rows.map(([label, reps]) => tap(label, reps))), restBetweenRounds: 90 };
 }
 
-/** The first, eight-exercise Full Body Blast, so an untouched copy can be moved on to the current one. */
-export const FIRST_BLAST: { label: string; reps: number }[] = [
-  { label: 'KB Clean & Press 14kg, each arm', reps: 5 },
-  { label: 'KB Swings 20kg', reps: 20 },
-  { label: 'Goblet Squats 20kg', reps: 12 },
-  { label: 'Bench Press', reps: 10 },
-  { label: 'One-Arm Rows, each arm', reps: 10 },
-  { label: 'Dumbbell RDL', reps: 12 },
-  { label: 'Bicep Curls', reps: 12 },
-  { label: 'Thrusters', reps: 10 },
-];
-
 export function seedWorkouts(): Workout[] {
   return [
     exerciseList('Full Body A', FULL_BODY_A),
