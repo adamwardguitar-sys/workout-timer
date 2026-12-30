@@ -195,7 +195,7 @@ function MichaelSection() {
         </>
       ) : (
         <>
-          <p className="muted">Sends your past and future workouts and runs to Michael: only when, and which of the two.</p>
+          <p className="muted">Sends your past and future workouts and runs to Michael: when, which of the two, how long and how far.</p>
           <label className="field">
             <span className="field-label">Michael’s address</span>
             <input type="url" aria-label="Michael’s address" autoCapitalize="none" autoCorrect="off" value={address} onChange={(e) => setAddress(e.target.value)} />

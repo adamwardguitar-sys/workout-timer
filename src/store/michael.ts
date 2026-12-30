@@ -1,5 +1,5 @@
-/** Tells Michael which days you worked out. Only the time and whether it was a run or a workout leave this device. */
-import { loadHistory, sessionKind } from './history';
+/** Tells Michael when you worked out. Only when, whether it was a run or a workout, how long and how far leave this device. */
+import { loadHistory, sessionKind, type Session } from './history';
 
 export const MICHAEL_KEY = 'workout-timer:michael:v1';
 /** Michael takes this many at once. */
@@ -8,7 +8,7 @@ const BATCH = 20;
 export interface Michael {
   address: string;
   key: string;
-  /** Ids of the sessions Michael already has. */
+  /** What Michael already has: each session's id with its time and distance, so an edit is sent again. */
   sent: string[];
 }
 
@@ -51,8 +51,11 @@ export const disconnectMichael = (): void => store(null);
 /** Workouts and runs count. Walks, surfing and other activities don't. */
 function waiting(m: Michael) {
   const have = new Set(m.sent);
-  return loadHistory().filter((s) => sessionKind(s) !== 'activity' && !have.has(s.id));
+  return loadHistory().filter((s) => sessionKind(s) !== 'activity' && !have.has(mark(s)));
 }
+
+const mark = (s: Session): string => `${s.id}|${Math.round(s.durationSec)}|${s.distanceKm ?? 0}`;
+const idOf = (marked: string): string => marked.split('|')[0]!;
 
 export type SendResult = { ok: true; sent: number } | { ok: false; error: string };
 
@@ -69,7 +72,12 @@ async function send(): Promise<SendResult> {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${m.key}` },
         body: JSON.stringify({
-          sessions: batch.map((s) => ({ at: new Date(s.startedAt).toISOString(), kind: sessionKind(s) === 'run' ? 'run' : 'kettlebell' })),
+          sessions: batch.map((s) => ({
+            at: new Date(s.startedAt).toISOString(),
+            kind: sessionKind(s) === 'run' ? 'run' : 'kettlebell',
+            ...(s.durationSec > 0 ? { seconds: Math.round(s.durationSec) } : {}),
+            ...(s.distanceKm ? { km: s.distanceKm } : {}),
+          })),
         }),
       });
     } catch {
@@ -80,7 +88,8 @@ async function send(): Promise<SendResult> {
     const now = loadMichael();
     // Disconnected or reconnected while this was on its way.
     if (!now || now.key !== m.key) return { ok: true, sent };
-    store({ ...now, sent: [...now.sent, ...batch.map((s) => s.id)] });
+    const again = new Set(batch.map((s) => s.id));
+    store({ ...now, sent: [...now.sent.filter((x) => !again.has(idOf(x))), ...batch.map(mark)] });
     sent += batch.length;
   }
 }
