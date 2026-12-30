@@ -48,13 +48,16 @@ export function connectMichael(address: string, key: string): string | null {
 
 export const disconnectMichael = (): void => store(null);
 
-/** Workouts and runs count. Walks, surfing and other activities don't. */
+/** Workouts, runs and surfing count. Walks and other activities don't, nor a workout stopped inside a minute. */
 function waiting(m: Michael) {
   const have = new Set(m.sent);
-  return loadHistory().filter((s) => sessionKind(s) !== 'activity' && !have.has(mark(s)));
+  return loadHistory().filter((s) => counts(s) && !have.has(mark(s)));
 }
 
-const mark = (s: Session): string => `${s.id}|${Math.round(s.durationSec)}|${s.distanceKm ?? 0}`;
+const counts = (s: Session): boolean =>
+  (sessionKind(s) !== 'activity' || /^surfing$/i.test(s.workoutName.trim())) && (s.completed || s.durationSec >= 60);
+
+const mark = (s: Session): string => `${s.id}|${Math.round(s.durationSec)}|${s.distanceKm ?? 0}|${s.roundsDone}`;
 const idOf = (marked: string): string => marked.split('|')[0]!;
 
 export type SendResult = { ok: true; sent: number } | { ok: false; error: string };
@@ -77,6 +80,7 @@ async function send(): Promise<SendResult> {
             kind: sessionKind(s) === 'run' ? 'run' : 'kettlebell',
             ...(s.durationSec > 0 ? { seconds: Math.round(s.durationSec) } : {}),
             ...(s.distanceKm ? { km: s.distanceKm } : {}),
+            ...(s.roundsDone > 0 ? { rounds: s.roundsDone } : {}),
           })),
         }),
       });

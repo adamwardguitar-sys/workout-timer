@@ -35,7 +35,7 @@ It opens full screen and works offline, and updates itself when a new version is
 ## Things to know
 
 - **Keep the screen on.** A web app can't beep once the phone screen locks, so the timer keeps the screen awake during a workout (you can turn that off in Settings). Beeps are generated on the device, and you need to tap **Start** at the beginning of a workout so the phone allows sound.
-- **Michael (optional):** **Settings → Michael** sends the days you did workouts and runs to Michael, past and future. Only when, which of the two, how long and how far leave the device; other activities aren't sent.
+- **Michael (optional):** **Settings → Michael** sends the days you did workouts, runs and surfing to Michael, past and future. Only when, which of the two, how long and how far leave the device; walks, hiking and other activities aren't sent. Surfing counts as a workout.
 - **Your workouts are stored on this device.** Use **Settings → Export backup** now and then. **Import backup** adds the workouts from a file without deleting what you have.
 - Vibration is not available on iPhone.
 
