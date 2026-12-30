@@ -1,0 +1,109 @@
+/** Tells Michael which days you worked out. Only the time and whether it was a run or a workout leave this device. */
+import { loadHistory, sessionKind } from './history';
+
+export const MICHAEL_KEY = 'workout-timer:michael:v1';
+/** Michael takes this many at once. */
+const BATCH = 20;
+
+export interface Michael {
+  address: string;
+  key: string;
+  /** Ids of the sessions Michael already has. */
+  sent: string[];
+}
+
+export function loadMichael(): Michael | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(MICHAEL_KEY) ?? 'null') as Michael | null;
+    return m && typeof m.address === 'string' && typeof m.key === 'string' && Array.isArray(m.sent) ? m : null;
+  } catch {
+    return null;
+  }
+}
+
+function store(m: Michael | null): void {
+  try {
+    if (m) localStorage.setItem(MICHAEL_KEY, JSON.stringify(m));
+    else localStorage.removeItem(MICHAEL_KEY);
+  } catch {
+    /* storage full or unavailable */
+  }
+}
+
+/** Connecting again sends everything again, which Michael counts only once. */
+export function connectMichael(address: string, key: string): string | null {
+  const typed = address.trim().replace(/^(?!https?:\/\/)/i, 'https://');
+  let origin: string;
+  try {
+    const url = new URL(typed);
+    if (url.protocol !== 'https:') return 'The address has to start with https://';
+    origin = url.origin;
+  } catch {
+    return 'That address doesn’t look right.';
+  }
+  if (!/^[\w-]{43}$/.test(key.trim())) return 'That key doesn’t look right. Copy the whole of it.';
+  store({ address: origin, key: key.trim(), sent: [] });
+  return null;
+}
+
+export const disconnectMichael = (): void => store(null);
+
+/** Workouts and runs count. Walks, surfing and other activities don't. */
+function waiting(m: Michael) {
+  const have = new Set(m.sent);
+  return loadHistory().filter((s) => sessionKind(s) !== 'activity' && !have.has(s.id));
+}
+
+export type SendResult = { ok: true; sent: number } | { ok: false; error: string };
+
+async function send(): Promise<SendResult> {
+  let sent = 0;
+  for (;;) {
+    const m = loadMichael();
+    if (!m) return { ok: true, sent };
+    const batch = waiting(m).slice(0, BATCH);
+    if (batch.length === 0) return { ok: true, sent };
+    let res: Response;
+    try {
+      res = await fetch(`${m.address}/workout`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${m.key}` },
+        body: JSON.stringify({
+          sessions: batch.map((s) => ({ at: new Date(s.startedAt).toISOString(), kind: sessionKind(s) === 'run' ? 'run' : 'kettlebell' })),
+        }),
+      });
+    } catch {
+      return { ok: false, error: 'Couldn’t reach Michael. It’ll try again next time.' };
+    }
+    if (res.status === 401) return { ok: false, error: 'Michael didn’t accept that key. Make a new one and connect again.' };
+    if (!res.ok) return { ok: false, error: 'Michael couldn’t save that. It’ll try again next time.' };
+    const now = loadMichael();
+    // Disconnected or reconnected while this was on its way.
+    if (!now || now.key !== m.key) return { ok: true, sent };
+    store({ ...now, sent: [...now.sent, ...batch.map((s) => s.id)] });
+    sent += batch.length;
+  }
+}
+
+let running: Promise<SendResult> | null = null;
+let again = false;
+
+/** One at a time. A workout saved while sending is picked up by a second pass. */
+export function sendToMichael(): Promise<SendResult> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    let result: SendResult;
+    do {
+      again = false;
+      result = await send();
+    } while (again && result.ok);
+    running = null;
+    return result;
+  })();
+  return running;
+}
+
+export const sentCount = (): number => loadMichael()?.sent.length ?? 0;

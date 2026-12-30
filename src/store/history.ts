@@ -27,6 +27,8 @@ export const MIN_LOGGED_SECONDS = 30;
 
 export const HISTORY_KEY = 'workout-timer:history:v1';
 export const HISTORY_CORRUPT_KEY = 'workout-timer:history:corrupt';
+/** Fired on the window after history is saved. */
+export const HISTORY_SAVED = 'workout-timer:history-saved';
 
 const MODES = ['interval', 'tabata', 'emom', 'amrap', 'flow', 'custom'];
 
@@ -61,6 +63,7 @@ function defaultStorage(): Storage | undefined {
 export function saveHistory(list: Session[], storage: Storage | undefined = defaultStorage()): void {
   try {
     storage?.setItem(HISTORY_KEY, JSON.stringify(list));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(HISTORY_SAVED));
   } catch {
     /* storage full or unavailable */
   }
