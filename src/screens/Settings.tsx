@@ -146,8 +146,7 @@ export function Settings({ navigate }: { navigate: Navigate }) {
 
 function MichaelSection() {
   const [connected, setConnected] = useState(() => loadMichael() !== null);
-  const [address, setAddress] = useState('');
-  const [key, setKey] = useState('');
+  const [code, setCode] = useState('');
   const [status, setStatus] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
 
@@ -161,12 +160,14 @@ function MichaelSection() {
   }
 
   function connect() {
-    const problem = connectMichael(address, key);
+    // Michael copies his address and the key as one: address#key.
+    const [address = '', key = ''] = code.trim().split('#');
+    const problem = key ? connectMichael(address, key) : 'Copy the whole of what Michael gave you.';
     if (problem) {
       setStatus({ kind: 'error', text: problem });
       return;
     }
-    setKey('');
+    setCode('');
     setConnected(true);
     void send();
   }
@@ -197,15 +198,11 @@ function MichaelSection() {
         <>
           <p className="muted">Sends your past and future workouts, runs and surfing to Michael: when, which of the two, how long and how far.</p>
           <label className="field">
-            <span className="field-label">Michael’s address</span>
-            <input type="url" aria-label="Michael’s address" autoCapitalize="none" autoCorrect="off" value={address} onChange={(e) => setAddress(e.target.value)} />
-          </label>
-          <label className="field">
-            <span className="field-label">Key (in Michael: Settings, Connections, Workout timer)</span>
-            <input type="password" aria-label="Michael key" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
+            <span className="field-label">Paste from Michael (Settings, Connections, Workout timer, New key)</span>
+            <input type="password" aria-label="Paste from Michael" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
           </label>
           <div className="backup-actions">
-            <button className="btn" onClick={connect} disabled={!address || !key}>
+            <button className="btn" onClick={connect} disabled={!code}>
               Connect
             </button>
           </div>
