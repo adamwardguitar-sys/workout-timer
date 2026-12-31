@@ -39,7 +39,7 @@ describe('sending to Michael', () => {
     expect(await sendToMichael()).toEqual({ ok: true, sent: 23 });
     expect(bodies().map((b) => b.length)).toEqual([20, 3]);
     expect(bodies()[1][2]).toEqual({ at: '2026-02-01T00:00:00.000Z', kind: 'run' });
-    expect(bodies()[0][0]).toEqual({ at: '2026-01-01T09:00:00.000Z', kind: 'kettlebell', seconds: 600 });
+    expect(bodies()[0][0]).toEqual({ at: '2026-01-01T09:00:00.000Z', kind: 'kettlebell', seconds: 600, rounds: 3 });
     expect((fetch.mock.calls[0] as unknown as [string])[0]).toBe('https://michael.example/workout');
     expect(await sendToMichael()).toEqual({ ok: true, sent: 0 });
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -54,6 +54,13 @@ describe('sending to Michael', () => {
     expect(await sendToMichael()).toEqual({ ok: true, sent: 1 });
     expect(bodies()[1][0].km).toBe(5);
     expect(loadMichael()?.sent).toHaveLength(1);
+  });
+
+  it('counts surfing, but not a false start', async () => {
+    const surf: Session = { ...workout(1), manual: true, workoutId: 'activity:surfing', workoutName: 'Surfing' };
+    saveHistory([surf, { ...workout(2), completed: false, durationSec: 38 }]);
+    connectMichael('michael.example', KEY);
+    expect(await sendToMichael()).toEqual({ ok: true, sent: 1 });
   });
 
   it('keeps what was not saved for next time', async () => {
